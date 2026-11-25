@@ -1,8 +1,11 @@
 import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useFocusEffect } from 'expo-router/react-navigation';
 import { useAspenGroveTheme } from '@/interface/hooks/useAspenGroveTheme';
+import {
+  SymbolIcon,
+  type SymbolGlyph,
+} from '@/interface/ui/components/SymbolIcon';
 import { loomUiTokens } from '@/interface/ui/value-objects/loom-ui-tokens';
 import {
   greetingText,
@@ -15,16 +18,16 @@ const tokens = loomUiTokens.home;
 // `.secondary` in dark mode: the system secondaryLabel.
 const SECONDARY = loomUiTokens.settingsForm.colors.secondaryLabel;
 
-// The nearest Material Community glyphs to the SF Symbols
-// (DateHeaderView.swift `getTimeIcon`).
-const SYMBOL_GLYPHS: Record<
-  TimeOfDaySymbol,
-  keyof typeof MaterialCommunityIcons.glyphMap
-> = {
-  sun: 'weather-sunny',
-  'cloud-sun': 'weather-partly-cloudy',
-  'moon-stars': 'weather-night',
-  'moon-zzz': 'power-sleep',
+// DateHeaderView.swift `getTimeIcon` (63-69); the nearest Material
+// Community glyphs where SF Symbols don't exist.
+const SYMBOL_GLYPHS: Record<TimeOfDaySymbol, SymbolGlyph> = {
+  sun: { name: 'sun.max.fill', fallback: { mci: 'weather-sunny' } },
+  'cloud-sun': {
+    name: 'cloud.sun.fill',
+    fallback: { mci: 'weather-partly-cloudy' },
+  },
+  'moon-stars': { name: 'moon.stars.fill', fallback: { mci: 'weather-night' } },
+  'moon-zzz': { name: 'moon.zzz.fill', fallback: { mci: 'power-sleep' } },
 };
 
 type DateHeaderProps = {
@@ -65,12 +68,13 @@ export const DateHeader = ({ displayName }: DateHeaderProps) => {
         </Text>
       </View>
       <View testID="home-date" style={styles.dateLine}>
-        <MaterialCommunityIcons
-          name={SYMBOL_GLYPHS[timeOfDaySymbol(now)]}
-          size={tokens.dateLine.iconSize}
-          color={SECONDARY}
-          style={styles.icon}
-        />
+        <View style={styles.icon}>
+          <SymbolIcon
+            {...SYMBOL_GLYPHS[timeOfDaySymbol(now)]}
+            size={tokens.dateLine.iconSize}
+            color={SECONDARY}
+          />
+        </View>
         <Text style={[styles.dateText, { color: SECONDARY }]}>
           {headerDateText(now)}
         </Text>

@@ -1,11 +1,12 @@
 import { Pressable, StyleSheet } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import type { SFSymbol } from 'expo-symbols';
 import { useAspenGroveTheme } from '@/interface/hooks/useAspenGroveTheme';
-
-type IoniconsName = keyof typeof Ionicons.glyphMap;
+import { SymbolIcon, type SymbolFallback } from './SymbolIcon';
 
 type HeaderIconButtonProps = {
-  readonly icon: IoniconsName;
+  /** The SF Symbol Latent Spaces' toolbar draws (`slider.horizontal.3`). */
+  readonly symbol: SFSymbol;
+  readonly fallback: SymbolFallback;
   readonly accessibilityLabel: string;
   /**
    * Omit when the button is wrapped by a ContextMenu (dropdownMenuMode),
@@ -23,7 +24,8 @@ type HeaderIconButtonProps = {
  * native-looking controls on the individual loom tree screen.
  */
 export const HeaderIconButton = ({
-  icon,
+  symbol,
+  fallback,
   accessibilityLabel,
   onPress,
   iconSize = 22,
@@ -45,7 +47,12 @@ export const HeaderIconButton = ({
         { opacity: disabled ? 0.4 : pressed ? 0.65 : 1 },
       ]}
     >
-      <Ionicons name={icon} size={iconSize} color={colors.primary} />
+      <SymbolIcon
+        name={symbol}
+        fallback={fallback}
+        size={iconSize}
+        color={colors.primary}
+      />
     </Pressable>
   );
 };

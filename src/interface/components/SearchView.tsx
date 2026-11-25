@@ -7,7 +7,6 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import type { Content, Node } from '@domain/entities';
 import type { ULID } from '@domain/value-objects';
@@ -16,6 +15,8 @@ import { useAppServices } from '@interface/composition';
 import { useAspenGroveTheme } from '../hooks/useAspenGroveTheme';
 import { AppScreen, AppText, Hairline } from '../ui/value-objects';
 import { AppTextInput } from '../ui/components/AppTextInput';
+import { DisclosureChevron } from '../ui/components/DisclosureChevron';
+import { SymbolIcon } from '../ui/components/SymbolIcon';
 
 const SEARCH_DEBOUNCE_MS = 250;
 const SNIPPET_RADIUS = 60;
@@ -158,7 +159,12 @@ const SearchView = () => {
             { borderColor: colors.surface, backgroundColor: colors.surface },
           ]}
         >
-          <Ionicons name="search" size={16} color={colors.secondary} />
+          <SymbolIcon
+            name="magnifyingglass"
+            fallback="search"
+            size={16}
+            color={colors.secondary}
+          />
           <AppTextInput
             testID="search-input"
             value={query}
@@ -179,8 +185,9 @@ const SearchView = () => {
               hitSlop={8}
               onPress={() => setQuery('')}
             >
-              <Ionicons
-                name="close-circle"
+              <SymbolIcon
+                name="xmark.circle.fill"
+                fallback="close-circle"
                 size={16}
                 color={colors.secondaryVariant}
               />
@@ -224,11 +231,7 @@ const SearchView = () => {
               >
                 {section.title}
               </AppText>
-              <Ionicons
-                name="chevron-forward"
-                size={14}
-                color={colors.secondaryVariant}
-              />
+              <DisclosureChevron size={14} color={colors.secondaryVariant} />
             </Pressable>
           )}
           renderItem={({ item }) => (

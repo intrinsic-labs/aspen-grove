@@ -35,7 +35,8 @@ export const SystemMessageMenu = ({
   >
     <HeaderIconButton
       testID="tree-system-message-menu-button"
-      icon="ellipsis-horizontal"
+      symbol="ellipsis"
+      fallback="ellipsis-horizontal"
       iconSize={loomUiTokens.header.ellipsisSize}
       accessibilityLabel="Editor menu"
     />

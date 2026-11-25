@@ -111,8 +111,12 @@ export const dialogueTokens = {
     textPaddingVertical: 12,
     textPaddingLeading: 16,
     // `.font(.title2)` symbol in `.padding(10)` (MessageField.swift:62-69)
-    // Sized so the circle matches the reference's title2 symbol (measured).
+    // Sized so the circle matches the reference's title2 symbol (measured);
+    // the SF Symbol's circle fills its frame.
     sendIconSize: 26,
+    // The "Choose agent" button's `person.crop.circle` (AG), as wide as the
+    // glyph it replaced.
+    needsAgentIconSize: 23,
     sendButtonPadding: 10,
     // Green stroke only while focused (MessageInputView.swift:47-50)
     focusedStrokeWidth: 1,
@@ -147,13 +151,13 @@ export const dialogueTokens = {
     fadeHeight: 24,
   },
   header: {
-    // `slider.horizontal.3` stands in as Ionicons `options-outline` (no SF
-    // Symbols module in the build yet), sized to match its width (measured).
-    menuIconSize: 27,
+    // `slider.horizontal.3` (ToolbarMenu.swift:104): the symbol is wider
+    // than tall, so its frame is the 22 pt width it draws at (measured).
+    menuIconSize: 22,
     // Every `···` menu sits in a round glass button, which already draws the
-    // circle, so it is the plain `ellipsis`, not `ellipsis.circle`: Ionicons
-    // `ellipsis-horizontal`, sized so its dots span about half the circle.
-    ellipsisSize: 22,
+    // circle, so it is the plain `ellipsis`, not `ellipsis.circle`. Its frame
+    // is the width of the dots, about half the circle.
+    ellipsisSize: 18,
   },
   // The continuations row under a node (ChildNodesView.swift) and its cards
   // (ChildNodeView.swift).
@@ -213,9 +217,10 @@ export const dialogueTokens = {
     // The sheet background (systemBackground, elevated, dark), measured.
     background: '#1C1C1E',
     // Glass circles: `chevron.left` and `ellipsis` in the toolbar, 44 pt,
-    // 16 pt from the edges, 17 pt below the sheet's top (measured).
+    // 16 pt from the edges, 17 pt below the sheet's top (measured). The
+    // chevron draws about 16 pt tall; its symbol fills most of an 18 pt frame.
     circleSize: 44,
-    chevronSize: 22,
+    chevronSize: 18,
     // Title `.headline`, subtitle `.caption` in `.secondary`.
     titleSize: 17,
     subtitleSize: 12,

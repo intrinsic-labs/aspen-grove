@@ -1,13 +1,13 @@
 import { StyleSheet, Switch, View } from 'react-native';
 import { loomUiTokens } from '../../value-objects/loom-ui-tokens';
-import { FormLabel, type FormIconName } from './FormLabel';
+import { FormLabel, type FormIcon } from './FormLabel';
 import { FormRow } from './FormRow';
 
 const form = loomUiTokens.settingsForm;
 
 type FormToggleRowProps = {
   readonly title: string;
-  readonly icon?: FormIconName;
+  readonly icon?: FormIcon;
   readonly value: boolean;
   readonly onValueChange: (value: boolean) => void;
   readonly disabled?: boolean;

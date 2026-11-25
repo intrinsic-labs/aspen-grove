@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useAspenGroveTheme } from '@/interface/hooks/useAspenGroveTheme';
 import { MaterialView } from '@/interface/ui/components/MaterialView';
+import { SymbolIcon } from '@/interface/ui/components/SymbolIcon';
 import { AppText } from '@/interface/ui/value-objects';
 import { loomUiTokens } from '@interface/ui/value-objects/loom-ui-tokens';
 
@@ -41,9 +41,10 @@ export const NeedsAgentNotice = ({ onChooseAgent }: NeedsAgentNoticeProps) => {
           { backgroundColor: colors.green, opacity: pressed ? 0.8 : 1 },
         ]}
       >
-        <Ionicons
-          name="person-circle-outline"
-          size={loomUiTokens.composer.sendIconSize}
+        <SymbolIcon
+          name="person.crop.circle"
+          fallback="person-circle-outline"
+          size={loomUiTokens.composer.needsAgentIconSize}
           color={colors.primary}
         />
         <AppText variant="meta" style={{ color: colors.primary }}>

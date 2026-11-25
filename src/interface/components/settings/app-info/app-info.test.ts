@@ -23,7 +23,7 @@ describe('APP_INFO_LINKS', () => {
       'github',
       'clooi',
     ]);
-    expect(APP_INFO_LINKS.map((l) => l.systemIcon)).toEqual([
+    expect(APP_INFO_LINKS.map((l) => l.icon.name)).toEqual([
       'heart',
       'book',
       'chevron.left.forwardslash.chevron.right',

@@ -31,9 +31,10 @@ export const TreeToolbarMenu = ({
 
   return (
     <NativeTreeMenu menu={menu} onCommand={onCommand}>
-      {/* Latent Spaces' `slider.horizontal.3`. */}
+      {/* Latent Spaces' `slider.horizontal.3` (ToolbarMenu.swift:104). */}
       <HeaderIconButton
-        icon="options-outline"
+        symbol="slider.horizontal.3"
+        fallback="options-outline"
         iconSize={loomUiTokens.header.menuIconSize}
         accessibilityLabel="Tree menu"
         testID="chat-menu-button"

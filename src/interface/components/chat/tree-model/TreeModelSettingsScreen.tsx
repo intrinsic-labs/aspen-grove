@@ -40,8 +40,7 @@ const TreeModelSettingsScreen = () => {
         <FormLinkRow
           testID="tree-model-system-message"
           title="System Message"
-          icon="document-text-outline"
-          systemIcon="scroll"
+          icon={{ name: 'scroll', fallback: 'document-text-outline' }}
           onPress={() =>
             treeId && router.push(treeModelRoutes.systemMessage(treeId))
           }

@@ -1,7 +1,7 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { FormRow, formText } from '@/interface/ui/components/form';
+import { SymbolIcon } from '@/interface/ui/components/SymbolIcon';
 import { loomUiTokens } from '@/interface/ui/value-objects/loom-ui-tokens';
 
 type FormCheckRowProps = {
@@ -49,10 +49,13 @@ export const FormCheckRow = ({
     </View>
     <View style={styles.check}>
       {selected ? (
-        <Ionicons
+        // A Form picker's selection `checkmark`, semibold.
+        <SymbolIcon
           name="checkmark"
-          size={20}
+          fallback="checkmark"
+          size={loomUiTokens.settingsForm.checkmarkSize}
           color={loomUiTokens.colors.accentColor}
+          weight="semibold"
         />
       ) : null}
     </View>

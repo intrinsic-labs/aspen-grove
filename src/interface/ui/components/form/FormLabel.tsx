@@ -1,6 +1,4 @@
-import type { ComponentProps } from 'react';
-import { SymbolIcon } from '../SymbolIcon';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { SymbolIcon, type SymbolGlyph } from '../SymbolIcon';
 import { StyleSheet, Text, View } from 'react-native';
 import { loomUiTokens } from '../../value-objects/loom-ui-tokens';
 import { formText } from './form-text';
@@ -13,15 +11,12 @@ const TONE_STYLE = {
   destructive: formText.destructive,
 } as const;
 
-export type FormIconName = keyof typeof Ionicons.glyphMap;
+/** A `Label`'s SF Symbol, and what draws where SF Symbols don't exist. */
+export type FormIcon = SymbolGlyph;
 
 type FormLabelProps = {
   readonly title: string;
-  /**
-   * Icon, also used as the Android/web fallback when systemIcon is supplied.
-   */
-  readonly icon?: FormIconName;
-  readonly systemIcon?: ComponentProps<typeof SymbolIcon>['name'];
+  readonly icon?: FormIcon;
   /** `accent` for a button or link row (the Form's tint), red to destroy. */
   readonly tone?: 'primary' | 'accent' | 'destructive';
   readonly numberOfLines?: number;
@@ -37,7 +32,6 @@ type FormLabelProps = {
 export const FormLabel = ({
   title,
   icon,
-  systemIcon,
   tone = 'primary',
   numberOfLines,
   hug = false,
@@ -45,20 +39,11 @@ export const FormLabel = ({
   <View style={[styles.label, hug ? styles.hug : null]}>
     {icon ? (
       <View style={styles.iconColumn}>
-        {systemIcon ? (
-          <SymbolIcon
-            name={systemIcon}
-            fallback={icon}
-            size={form.labelIconSize}
-            color={loomUiTokens.colors.accentColor}
-          />
-        ) : (
-          <Ionicons
-            name={icon}
-            size={form.labelIconSize}
-            color={loomUiTokens.colors.accentColor}
-          />
-        )}
+        <SymbolIcon
+          {...icon}
+          size={form.labelIconSize}
+          color={loomUiTokens.colors.accentColor}
+        />
       </View>
     ) : null}
     <Text

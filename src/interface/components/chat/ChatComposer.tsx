@@ -8,9 +8,9 @@ import {
   type TextInputContentSizeChangeEventData,
   View,
 } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
+import { SymbolIcon } from '@/interface/ui/components/SymbolIcon';
 import { AppText } from '@/interface/ui/value-objects';
 import { loomUiTokens } from '@interface/ui/value-objects/loom-ui-tokens';
 import { ComposerBottomBand } from './composer/ComposerBottomBand';
@@ -117,8 +117,9 @@ export const ChatComposer = memo(
               style={[styles.editBanner, { borderColor: colors.secondary }]}
             >
               <View style={styles.editBannerTextWrap}>
-                <Ionicons
-                  name="create-outline"
+                <SymbolIcon
+                  name="pencil"
+                  fallback="create-outline"
                   size={loomUiTokens.composer.editIconSize}
                   color={colors.secondary}
                 />
@@ -135,8 +136,9 @@ export const ChatComposer = memo(
                 onPress={onCancelEdit}
                 hitSlop={loomUiTokens.composer.closeHitSlop}
               >
-                <Ionicons
-                  name="close"
+                <SymbolIcon
+                  name="xmark"
+                  fallback="close"
                   size={loomUiTokens.composer.closeIconSize}
                   color={colors.secondary}
                 />
@@ -178,10 +180,17 @@ export const ChatComposer = memo(
                       { opacity: pressed ? 0.65 : 1 },
                     ]}
                   >
-                    <MaterialIcons
-                      name="open-in-full"
+                    <SymbolIcon
+                      name="arrow.up.left.and.arrow.down.right"
                       size={loomUiTokens.composer.expandIconSize}
                       color={colors.secondary}
+                      fallback={
+                        <MaterialIcons
+                          name="open-in-full"
+                          size={loomUiTokens.composer.expandIconSize}
+                          color={colors.secondary}
+                        />
+                      }
                     />
                   </Pressable>
                 ) : null}

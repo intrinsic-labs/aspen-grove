@@ -77,7 +77,8 @@ export const TextEditorSheet = ({
             >
               <GlassIconButton
                 testID={`${testID}-menu-button`}
-                icon="ellipsis-horizontal"
+                symbol="ellipsis"
+                fallback="ellipsis-horizontal"
                 iconSize={loomUiTokens.header.ellipsisSize}
                 size={loomUiTokens.nodeSheet.circleSize}
                 accessibilityLabel="Editor menu"

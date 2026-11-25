@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import type { SetupStatus } from '@application/services/onboarding';
 import type { Tag } from '@domain/entities';
+import { SymbolIcon } from '@/interface/ui/components/SymbolIcon';
 import { AppText } from '@/interface/ui/value-objects';
 import { loomUiTokens } from '@/interface/ui/value-objects/loom-ui-tokens';
 import { SetupHint } from '../setup/SetupHint';
@@ -81,8 +81,9 @@ export const HomeListHeader = ({
             hitSlop={10}
             onPress={onClearTag}
           >
-            <Ionicons
-              name="close-circle"
+            <SymbolIcon
+              name="xmark.circle.fill"
+              fallback="close-circle"
               size={form.headerTextSize}
               color={form.colors.secondaryLabel}
             />

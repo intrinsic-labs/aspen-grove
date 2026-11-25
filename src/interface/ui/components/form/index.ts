@@ -6,7 +6,7 @@ export {
 export { formText } from './form-text';
 export { FormSection } from './FormSection';
 export { FormRow } from './FormRow';
-export { FormLabel, type FormIconName } from './FormLabel';
+export { FormLabel, type FormIcon } from './FormLabel';
 export { FormLinkRow } from './FormLinkRow';
 export { FormButtonRow } from './FormButtonRow';
 export { FormPickerRow, type FormPickerOption } from './FormPickerRow';

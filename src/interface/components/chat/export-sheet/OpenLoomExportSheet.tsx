@@ -56,7 +56,8 @@ export const OpenLoomExportSheet = ({
             leading={
               <GlassIconButton
                 testID="export-sheet-back"
-                icon="chevron-back"
+                symbol="chevron.left"
+                fallback="chevron-back"
                 iconSize={nodeSheet.chevronSize}
                 size={nodeSheet.circleSize}
                 accessibilityLabel="Back"
@@ -66,7 +67,8 @@ export const OpenLoomExportSheet = ({
             trailing={
               <GlassIconButton
                 testID="export-sheet-share"
-                icon="share-outline"
+                symbol="square.and.arrow.up"
+                fallback="share-outline"
                 iconSize={sheet.shareIconSize}
                 size={nodeSheet.circleSize}
                 accessibilityLabel="Export"
@@ -124,7 +126,7 @@ export const OpenLoomExportSheet = ({
                   <FormButtonRow
                     testID="export-sheet-docs"
                     title="OpenLoom Documentation"
-                    icon="book-outline"
+                    icon={{ name: 'book', fallback: 'book-outline' }}
                     onPress={() =>
                       void Linking.openURL(HOME_LINKS.openLoomDocs)
                     }

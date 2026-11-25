@@ -1,7 +1,8 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Agent } from '@domain/entities';
+import { DisclosureChevron } from '@/interface/ui/components/DisclosureChevron';
 import { FormRow, formText } from '@/interface/ui/components/form';
+import { SymbolIcon } from '@/interface/ui/components/SymbolIcon';
 import { loomUiTokens } from '@/interface/ui/value-objects/loom-ui-tokens';
 
 type AgentRowProps = {
@@ -49,8 +50,9 @@ export const AgentRow = ({
         </Text>
         {isDefault ? (
           <View style={styles.badge}>
-            <Ionicons
-              name="star"
+            <SymbolIcon
+              name="star.fill"
+              fallback="star"
               size={12}
               color={loomUiTokens.colors.accentColor}
             />
@@ -82,11 +84,7 @@ export const AgentRow = ({
         </Pressable>
       </View>
     </View>
-    <Ionicons
-      name="chevron-forward"
-      size={loomUiTokens.settingsForm.linkChevronSize}
-      color={loomUiTokens.settingsForm.colors.tertiaryLabel}
-    />
+    <DisclosureChevron size={loomUiTokens.settingsForm.linkChevronSize} />
   </FormRow>
 );
 

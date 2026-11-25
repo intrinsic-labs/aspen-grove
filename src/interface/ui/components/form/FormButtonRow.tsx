@@ -1,12 +1,9 @@
-import type { ComponentProps } from 'react';
-import { FormLabel, type FormIconName } from './FormLabel';
+import { FormLabel, type FormIcon } from './FormLabel';
 import { FormRow } from './FormRow';
 
 type FormButtonRowProps = {
   readonly title: string;
-  readonly icon?: FormIconName;
-  /** SF Symbol on iOS; `icon` is its fallback elsewhere. */
-  readonly systemIcon?: ComponentProps<typeof FormLabel>['systemIcon'];
+  readonly icon?: FormIcon;
   readonly onPress: () => void;
   readonly disabled?: boolean;
   /** Destructive buttons are red, as in a Form. */
@@ -18,7 +15,6 @@ type FormButtonRowProps = {
 export const FormButtonRow = ({
   title,
   icon,
-  systemIcon,
   onPress,
   disabled,
   destructive = false,
@@ -33,7 +29,6 @@ export const FormButtonRow = ({
     <FormLabel
       title={title}
       icon={icon}
-      systemIcon={systemIcon}
       tone={destructive ? 'destructive' : 'accent'}
     />
   </FormRow>

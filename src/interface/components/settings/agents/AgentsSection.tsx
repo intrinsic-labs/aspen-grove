@@ -76,7 +76,7 @@ export const AgentsSection = () => {
           <FormButtonRow
             testID="settings-agents-new"
             title="New Agent"
-            icon="add-circle-outline"
+            icon={{ name: 'plus.circle', fallback: 'add-circle-outline' }}
             onPress={controller.openCreate}
           />
         </FormSection>

@@ -87,10 +87,14 @@ export const settingsTokens = {
     // gap below Aspen Grove's native stack header that lands them there.
     largeTitleTopGap: 4,
     // Toggles and sliders use the accent tint (LoomSettingsView.swift:278,305).
-    // Picker rows: value + `chevron.up.chevron.down` in secondaryLabel.
-    pickerChevronSize: 15,
-    // NavigationLink chevron in tertiaryLabel.
+    // Picker rows: value + `chevron.up.chevron.down` in secondaryLabel,
+    // semibold. The symbol is tall and fills its frame's height.
+    pickerChevronSize: 14,
+    // NavigationLink chevron (`chevron.right`, semibold) in tertiaryLabel.
     linkChevronSize: 15,
+    // An inline picker's selection `checkmark`, semibold: the frame is the
+    // check's width.
+    checkmarkSize: 16,
   },
   settingsPreview: {
     // `VStack(spacing: 10)` of sample nodes (LoomSettingsView.swift:286)

@@ -10,11 +10,11 @@ export const ApiSettingsSection = () => {
   const router = useRouter();
   return (
     <FormSection header="API Settings">
-      {/* key.2.on.ring */}
+      {/* LoomSettingsView.swift:113 */}
       <FormLinkRow
         testID="settings-link-connections"
         title="Connections"
-        icon="key-outline"
+        icon={{ name: 'key.2.on.ring', fallback: 'key-outline' }}
         onPress={() => router.push('/settings/connections')}
       />
     </FormSection>
@@ -33,11 +33,11 @@ export const NewTreeSettingsSection = () => {
       header="New loom tree Settings"
       footer="New loom trees use your default agent: its model, temperature, maximum tokens and system prompt. Each tree can switch or customize its own."
     >
-      {/* cpu */}
+      {/* `cpu`, as the tree menu's Model (ToolbarMenu.swift:37) */}
       <FormLinkRow
         testID="settings-link-agents"
         title="Agents"
-        icon="hardware-chip-outline"
+        icon={{ name: 'cpu', fallback: 'hardware-chip-outline' }}
         onPress={() => router.push('/settings/agents')}
       />
     </FormSection>

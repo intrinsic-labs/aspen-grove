@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { SymbolIcon } from '../../../ui/components/SymbolIcon';
 import { loomUiTokens } from '../../../ui/value-objects/loom-ui-tokens';
 import type { ChatRow } from '../types';
 
@@ -31,7 +31,13 @@ export const NodeCaption = ({
   return (
     <View style={styles.nodeCaption}>
       {row.bookmarked ? (
-        <Ionicons name="bookmark" size={11} color={iconColor} />
+        // `bookmark.fill`, `.caption2` (NodeView.swift:99)
+        <SymbolIcon
+          name="bookmark.fill"
+          fallback="bookmark"
+          size={11}
+          color={iconColor}
+        />
       ) : null}
       {parts.length > 0 ? (
         <Text style={[styles.nodeCaptionText, { color: textColor }]}>

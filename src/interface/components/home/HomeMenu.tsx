@@ -41,7 +41,8 @@ export const HomeMenu = ({
       }}
     >
       <HeaderIconButton
-        icon={busy ? 'hourglass-outline' : 'ellipsis-horizontal'}
+        symbol={busy ? 'hourglass' : 'ellipsis'}
+        fallback={busy ? 'hourglass-outline' : 'ellipsis-horizontal'}
         iconSize={loomUiTokens.header.ellipsisSize}
         accessibilityLabel="Home menu"
         testID="home-menu-button"

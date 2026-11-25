@@ -42,15 +42,20 @@ export const VoiceModeSection = ({
       value={voiceModeEnabled}
       onValueChange={onChangeVoiceModeEnabled}
     />
-    {/* person.crop.square */}
+    {/* LoomSettingsView.swift:307-312 */}
     <FormRow testID="settings-voice-current" separatorInset="icon">
-      <FormLabel title={`Current voice: ${voiceName}`} icon="person-outline" />
+      <FormLabel
+        title={`Current voice: ${voiceName}`}
+        icon={{ name: 'person.crop.square', fallback: 'person-outline' }}
+      />
     </FormRow>
-    {/* person.crop.square.on.square.angled */}
     <FormButtonRow
       testID="settings-voice-choose"
       title="Choose Voice"
-      icon="people-outline"
+      icon={{
+        name: 'person.crop.square.on.square.angled',
+        fallback: 'people-outline',
+      }}
       onPress={onChooseVoice}
     />
   </FormSection>

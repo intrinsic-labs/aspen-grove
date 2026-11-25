@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import ContextMenu from 'react-native-context-menu-view';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { GlassIconButton } from '@/interface/ui/components/GlassIconButton';
+import { SymbolIcon } from '@/interface/ui/components/SymbolIcon';
 import {
   findNativeMenuItem,
   toNativeMenuActions,
@@ -19,10 +19,11 @@ const header = loomUiTokens.sheetHeader;
  */
 export type NodeSheetBadge = 'check' | 'bookmark' | 'bookmarked';
 
+// ChildNodeView.swift:74 and BookmarkSheet.swift:43.
 const BADGE_ICON = {
-  check: 'checkmark-circle',
-  bookmark: 'bookmark-outline',
-  bookmarked: 'bookmark',
+  check: { name: 'checkmark.circle.fill', fallback: 'checkmark-circle' },
+  bookmark: { name: 'bookmark', fallback: 'bookmark-outline' },
+  bookmarked: { name: 'bookmark.fill', fallback: 'bookmark' },
 } as const;
 
 type NodeSheetHeaderProps<Action extends string> = {
@@ -54,7 +55,8 @@ export const NodeSheetHeader = <Action extends string>({
   <View style={styles.bar}>
     <GlassIconButton
       testID="node-sheet-back"
-      icon="chevron-back"
+      symbol="chevron.left"
+      fallback="chevron-back"
       iconSize={sheet.chevronSize}
       size={sheet.circleSize}
       accessibilityLabel="Back"
@@ -67,11 +69,11 @@ export const NodeSheetHeader = <Action extends string>({
       {modelLabel !== undefined ? (
         <View testID="node-sheet-subtitle" style={styles.subtitle}>
           {badge ? (
-            <Ionicons
+            <SymbolIcon
               testID={
                 badge === 'check' ? 'node-sheet-check' : 'node-sheet-bookmark'
               }
-              name={BADGE_ICON[badge]}
+              {...BADGE_ICON[badge]}
               size={sheet.subtitleSize + 2}
               color={
                 badge === 'check'
@@ -103,7 +105,8 @@ export const NodeSheetHeader = <Action extends string>({
       >
         <GlassIconButton
           testID="node-sheet-menu-button"
-          icon="ellipsis-horizontal"
+          symbol="ellipsis"
+          fallback="ellipsis-horizontal"
           iconSize={loomUiTokens.header.ellipsisSize}
           size={sheet.circleSize}
           accessibilityLabel="Node menu"

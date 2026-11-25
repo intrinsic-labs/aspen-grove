@@ -1,12 +1,12 @@
 import { Pressable, StyleSheet } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { GlassView } from 'expo-glass-effect';
+import type { SFSymbol } from 'expo-symbols';
 import { loomUiTokens } from '../value-objects/loom-ui-tokens';
-
-type IoniconsName = keyof typeof Ionicons.glyphMap;
+import { SymbolIcon, type SymbolFallback } from './SymbolIcon';
 
 type GlassIconButtonProps = {
-  readonly icon: IoniconsName;
+  readonly symbol: SFSymbol;
+  readonly fallback: SymbolFallback;
   readonly iconSize: number;
   readonly size: number;
   readonly accessibilityLabel: string;
@@ -20,7 +20,8 @@ type GlassIconButtonProps = {
  * (`chevron.left`, `ellipsis`).
  */
 export const GlassIconButton = ({
-  icon,
+  symbol,
+  fallback,
   iconSize,
   size,
   accessibilityLabel,
@@ -44,8 +45,9 @@ export const GlassIconButton = ({
         { width: size, height: size, borderRadius: size / 2 },
       ]}
     >
-      <Ionicons
-        name={icon}
+      <SymbolIcon
+        name={symbol}
+        fallback={fallback}
         size={iconSize}
         color={loomUiTokens.colors.primary}
       />

@@ -21,12 +21,10 @@ const VERSION_LABEL = appVersionLabel(
  */
 export const AppInfoSection = () => (
   <FormSection testID="settings-app-info" header="App Info">
-    {/* cube.box */}
     <FormRow testID="settings-app-info-version" separatorInset="icon">
       <FormLabel
         title={VERSION_LABEL}
-        icon="cube-outline"
-        systemIcon="cube.box"
+        icon={{ name: 'cube.box', fallback: 'cube-outline' }}
       />
     </FormRow>
     {APP_INFO_LINKS.map((link) => (
@@ -35,7 +33,6 @@ export const AppInfoSection = () => (
         testID={`settings-app-info-${link.slug}`}
         title={link.title}
         icon={link.icon}
-        systemIcon={link.systemIcon}
         onPress={() => void Linking.openURL(link.url)}
       />
     ))}

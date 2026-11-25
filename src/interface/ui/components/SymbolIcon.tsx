@@ -1,31 +1,88 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { SymbolView, type SFSymbol } from 'expo-symbols';
-import type { ComponentProps } from 'react';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import {
+  SymbolView,
+  type SFSymbol,
+  type SymbolScale,
+  type SymbolType,
+  type SymbolWeight,
+} from 'expo-symbols';
+import { isValidElement, type ComponentProps, type ReactElement } from 'react';
 
-type SymbolIconProps = {
-  /** The SF Symbol, as the native menus name it (`cpu`). */
+export type IoniconName = ComponentProps<typeof Ionicons>['name'];
+type MciName = ComponentProps<typeof MaterialCommunityIcons>['name'];
+
+/**
+ * What draws where SF Symbols don't exist (Android, web): an Ionicons name,
+ * a Material Community glyph, or an element of its own.
+ */
+export type SymbolFallback =
+  IoniconName | { readonly mci: MciName } | ReactElement;
+
+/** An SF Symbol and its fallback, as data (a row's icon, a voice's). */
+export type SymbolGlyph = {
   readonly name: SFSymbol;
-  /** Where SF Symbols don't exist (Android, web). */
-  readonly fallback: ComponentProps<typeof Ionicons>['name'];
-  /** The glyph's frame, in points: the size of the text it sits beside. */
+  readonly fallback: SymbolFallback;
+};
+
+type SymbolIconProps = SymbolGlyph & {
+  /**
+   * The glyph's frame, in points. The symbol aspect-fits it, so a round or
+   * square symbol is about this wide; a text style's symbol is about 1.17×
+   * its point size (`.title2`, 22 pt, is about 26).
+   */
   readonly size: number;
+  /** The tint; with `palette`, `colors` draws instead. */
   readonly color: string;
+  readonly weight?: SymbolWeight;
+  readonly scale?: SymbolScale;
+  readonly type?: SymbolType;
+  /** `palette` layers, primary first (a `.fill` symbol's cut-out, then its fill). */
+  readonly colors?: readonly string[];
+  readonly testID?: string;
+};
+
+const renderFallback = (
+  fallback: SymbolFallback,
+  size: number,
+  color: string
+) => {
+  if (isValidElement(fallback)) {
+    return fallback;
+  }
+  return typeof fallback === 'string' ? (
+    <Ionicons name={fallback} size={size} color={color} />
+  ) : (
+    <MaterialCommunityIcons name={fallback.mci} size={size} color={color} />
+  );
 };
 
 /**
- * An SF Symbol inline with text, so a control can draw the same glyph a
- * native menu item does (the tree menu's Model is `cpu`).
+ * An SF Symbol, as Latent Spaces draws it, with a vector-icon fallback
+ * where SF Symbols don't exist.
  */
 export const SymbolIcon = ({
   name,
   fallback,
   size,
   color,
+  weight,
+  scale,
+  type,
+  colors,
+  testID,
 }: SymbolIconProps) => (
   <SymbolView
+    testID={testID}
     name={name}
-    tintColor={color}
+    // A tint repaints a palette symbol in one color, so palette goes without.
+    tintColor={type === 'palette' ? undefined : color}
+    colors={colors ? [...colors] : undefined}
+    weight={weight}
+    scale={scale}
+    type={type}
+    size={size}
     style={{ width: size, height: size }}
-    fallback={<Ionicons name={fallback} size={size} color={color} />}
+    fallback={renderFallback(fallback, size, color)}
   />
 );

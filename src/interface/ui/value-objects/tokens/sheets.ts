@@ -51,8 +51,9 @@ export const sheetTokens = {
     noteLineHeight: 20,
     // The "Title" header after the hero row (measured).
     firstHeaderTopGap: 29,
-    // `square.and.arrow.up` in the toolbar's glass circle.
-    shareIconSize: 24,
+    // `square.and.arrow.up` in the toolbar's glass circle: a toolbar
+    // symbol (17 pt) is about 21 pt tall, and it fills its frame's height.
+    shareIconSize: 21,
     // The clear 40 pt row at the end of the List.
     bottomSpacer: 40,
     keyboardBottomOffset: 70,

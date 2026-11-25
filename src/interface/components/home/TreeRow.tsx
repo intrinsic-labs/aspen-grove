@@ -1,11 +1,11 @@
 import { memo, useCallback, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import type { LoomTree } from '@domain/entities';
 import { useAspenGroveTheme } from '@/interface/hooks/useAspenGroveTheme';
+import { DisclosureChevron } from '@/interface/ui/components/DisclosureChevron';
 import { loomUiTokens } from '@/interface/ui/value-objects/loom-ui-tokens';
 import { treeLastUsed, treeRowDateText } from './tree-recency';
 import { TreeRowAction } from './TreeRowAction';
@@ -99,8 +99,7 @@ export const TreeRow = memo(
               {treeRowDateText(treeLastUsed(tree))}
             </Text>
           </View>
-          <Ionicons
-            name="chevron-forward"
+          <DisclosureChevron
             size={list.chevronSize}
             color={list.chevronColor}
           />

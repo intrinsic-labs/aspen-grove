@@ -17,6 +17,7 @@ import { loomUiTokens } from '@/interface/ui/value-objects/loom-ui-tokens';
 import { setDialogueDraft, useDialogueDraft } from './dialogue-draft-store';
 import { useDialogueDisplayPreferences } from './useDialogueDisplayPreferences';
 import { AppTextInput } from '@/interface/ui/components/AppTextInput';
+import { SymbolIcon } from '@/interface/ui/components/SymbolIcon';
 
 const getParamString = (
   value: string | string[] | undefined
@@ -75,10 +76,17 @@ export const ExpandedDialogueComposerView = () => {
               { opacity: pressed ? 0.65 : 1 },
             ]}
           >
-            <MaterialIcons
-              name="close-fullscreen"
+            <SymbolIcon
+              name="arrow.down.right.and.arrow.up.left"
               size={22}
               color={colors.primary}
+              fallback={
+                <MaterialIcons
+                  name="close-fullscreen"
+                  size={22}
+                  color={colors.primary}
+                />
+              }
             />
           </Pressable>
         </View>

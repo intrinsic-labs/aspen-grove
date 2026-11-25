@@ -24,17 +24,19 @@ export const OpenRouterSetupSection = ({
     // says keys stay on the device).
     footer={hasKey ? 'A key is stored on this device.' : undefined}
   >
-    {/* rectangle.and.pencil.and.ellipsis.rtl */}
     <FormButtonRow
       testID="onboarding-openrouter-key"
       title={hasKey ? 'Edit OpenRouter API Key' : 'Add OpenRouter API Key'}
-      icon="create-outline"
+      icon={{
+        name: 'rectangle.and.pencil.and.ellipsis.rtl',
+        fallback: 'create-outline',
+      }}
       onPress={onEditKey}
     />
     <FormButtonRow
       testID="onboarding-openrouter-key-docs"
       title="I Don't Have A Key"
-      icon="help-circle-outline"
+      icon={{ name: 'questionmark.circle', fallback: 'help-circle-outline' }}
       onPress={() => void Linking.openURL(KEY_DOCS_URL)}
     />
   </FormSection>

@@ -1,8 +1,7 @@
-import type { ComponentProps } from 'react';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { loomUiTokens } from '../../value-objects/loom-ui-tokens';
-import { FormLabel, type FormIconName } from './FormLabel';
+import { DisclosureChevron } from '../DisclosureChevron';
+import { FormLabel, type FormIcon } from './FormLabel';
 import { FormRow } from './FormRow';
 import { formText } from './form-text';
 
@@ -10,8 +9,7 @@ const form = loomUiTokens.settingsForm;
 
 type FormLinkRowProps = {
   readonly title: string;
-  readonly icon?: FormIconName;
-  readonly systemIcon?: ComponentProps<typeof FormLabel>['systemIcon'];
+  readonly icon?: FormIcon;
   /** Shown in secondary text before the chevron. */
   readonly value?: string;
   readonly onPress: () => void;
@@ -22,24 +20,20 @@ type FormLinkRowProps = {
 export const FormLinkRow = ({
   title,
   icon,
-  systemIcon,
   value,
   onPress,
   testID,
 }: FormLinkRowProps) => (
   <FormRow testID={testID} onPress={onPress} accessibilityLabel={title}>
-    <FormLabel title={title} icon={icon} systemIcon={systemIcon} />
+    <FormLabel title={title} icon={icon} />
     {value ? (
       <Text numberOfLines={1} style={[formText.value, styles.value]}>
         {value}
       </Text>
     ) : null}
-    <Ionicons
-      name="chevron-forward"
-      size={form.linkChevronSize}
-      color={form.colors.tertiaryLabel}
-      style={styles.chevron}
-    />
+    <View style={styles.chevron}>
+      <DisclosureChevron size={form.linkChevronSize} />
+    </View>
   </FormRow>
 );
 

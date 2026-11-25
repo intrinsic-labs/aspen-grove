@@ -127,7 +127,7 @@ export const ModelDetailSections = ({ model }: ModelDetailSectionsProps) => {
         <FormButtonRow
           testID="model-detail-link"
           title="View on OpenRouter"
-          icon="open-outline"
+          icon={{ name: 'safari', fallback: 'open-outline' }}
           onPress={() => void Linking.openURL(openRouterModelUrl(model))}
         />
       </FormSection>

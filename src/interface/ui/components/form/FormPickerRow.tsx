@@ -1,7 +1,7 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, Text, View } from 'react-native';
 import ContextMenu from 'react-native-context-menu-view';
 import { loomUiTokens } from '../../value-objects/loom-ui-tokens';
+import { SymbolIcon } from '../SymbolIcon';
 import { FormLabel } from './FormLabel';
 import { FormRow } from './FormRow';
 import { formText } from './form-text';
@@ -57,10 +57,12 @@ export const FormPickerRow = <T,>({
           <Text numberOfLines={1} style={formText.value}>
             {selected?.label ?? ''}
           </Text>
-          <Ionicons
-            name="chevron-expand"
+          <SymbolIcon
+            name="chevron.up.chevron.down"
+            fallback="chevron-expand"
             size={form.pickerChevronSize}
             color={form.colors.secondaryLabel}
+            weight="semibold"
           />
         </View>
       </FormRow>

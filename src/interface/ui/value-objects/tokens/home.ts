@@ -89,11 +89,14 @@ export const homeTokens = {
     header: {
       // `figure.wave.circle.fill` (.title, bold) (HomeScreenView.swift:
       // 124-163) in iOS 26's glass toolbar circles; the menu's `···` is
-      // `header.ellipsisSize`.
+      // `header.ellipsisSize`. The symbol's frame is the disc's size; the
+      // icon size is the figure in the stand-in disc where SF Symbols
+      // don't exist.
       settingsCircleSize: 28,
       settingsIconSize: 20,
       // The symbol's filled disc and the figure cut out of it, as the
-      // toolbar draws them (HomeScreenView.swift:160, measured).
+      // toolbar draws them (HomeScreenView.swift:160, measured): the
+      // palette's secondary and primary layers.
       settingsDiscFill: systemColors.white,
       settingsGlyph: systemColors.black,
     },

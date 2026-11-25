@@ -1,7 +1,7 @@
 import { fonts } from '@interface/ui/value-objects/fonts';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import type { LoomVoice } from '@domain/value-objects';
+import { SymbolIcon } from '@/interface/ui/components/SymbolIcon';
 import { loomUiTokens } from '@/interface/ui/value-objects/loom-ui-tokens';
 import { VOICE_APPEARANCE } from '../../voice';
 
@@ -29,8 +29,9 @@ export const VoiceCard = ({
         onPress={() => onPressPortrait(voice)}
         style={[styles.portrait, { backgroundColor: appearance.color }]}
       >
-        <Ionicons
-          name={appearance.icon}
+        {/* `.resizable()` aspect-fit in 65 × 65 (LoomVoiceChooser.swift:77-81) */}
+        <SymbolIcon
+          {...appearance.icon}
           size={chooser.portraitIconSize}
           color={chooser.portraitIcon}
         />

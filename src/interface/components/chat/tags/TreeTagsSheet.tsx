@@ -6,13 +6,13 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import type { Tag } from '@domain/entities';
 import type { ULID } from '@domain/value-objects';
 import { useAppBootstrapState, useAppServices } from '@interface/composition';
 import { useAspenGroveTheme } from '@/interface/hooks/useAspenGroveTheme';
 import { AppText } from '@/interface/ui/value-objects';
 import { AppTextInput } from '@/interface/ui/components/AppTextInput';
+import { SymbolIcon } from '@/interface/ui/components/SymbolIcon';
 import { PageSheet } from '@/interface/ui/components/sheet/PageSheet';
 
 type TreeTagsSheetProps = {
@@ -169,8 +169,9 @@ export const TreeTagsSheet = ({
             disabled={newTagName.trim().length === 0}
             hitSlop={8}
           >
-            <Ionicons
-              name="add-circle-outline"
+            <SymbolIcon
+              name="plus.circle"
+              fallback="add-circle-outline"
               size={22}
               color={
                 newTagName.trim().length === 0
@@ -212,8 +213,9 @@ export const TreeTagsSheet = ({
                   <AppText variant="ui" tone="primary" style={styles.tagName}>
                     {tag.name}
                   </AppText>
-                  <Ionicons
-                    name={assigned ? 'checkmark-circle' : 'ellipse-outline'}
+                  <SymbolIcon
+                    name={assigned ? 'checkmark.circle.fill' : 'circle'}
+                    fallback={assigned ? 'checkmark-circle' : 'ellipse-outline'}
                     size={20}
                     color={
                       assigned ? colors.accentColor : colors.secondaryVariant

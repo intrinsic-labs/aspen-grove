@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import {
@@ -6,6 +5,8 @@ import {
   formText,
   useFormColors,
 } from '@/interface/ui/components/form';
+import { DisclosureChevron } from '@/interface/ui/components/DisclosureChevron';
+import { SymbolIcon } from '@/interface/ui/components/SymbolIcon';
 import { loomUiTokens } from '@/interface/ui/value-objects/loom-ui-tokens';
 
 const form = loomUiTokens.settingsForm;
@@ -77,17 +78,15 @@ export const ModelBrowserRow = memo(function ModelBrowserRow({
           ) : null}
         </View>
         {selected ? (
-          <Ionicons
+          <SymbolIcon
             name="checkmark"
-            size={20}
+            fallback="checkmark"
+            size={form.checkmarkSize}
             color={loomUiTokens.colors.accentColor}
+            weight="semibold"
           />
         ) : null}
-        <Ionicons
-          name="chevron-forward"
-          size={form.linkChevronSize}
-          color={form.colors.tertiaryLabel}
-        />
+        <DisclosureChevron size={form.linkChevronSize} />
       </FormRow>
       {last ? null : (
         <View

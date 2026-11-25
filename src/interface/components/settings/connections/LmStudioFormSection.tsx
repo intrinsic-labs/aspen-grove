@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   FormButtonRow,
@@ -9,6 +8,7 @@ import {
   FormToggleRow,
   formText,
 } from '@/interface/ui/components/form';
+import { SymbolIcon } from '@/interface/ui/components/SymbolIcon';
 import { loomUiTokens } from '@/interface/ui/value-objects/loom-ui-tokens';
 import { LmStudioTestFailureFooter } from './LmStudioTestFailureFooter';
 import { showsLmStudioHint } from './lmstudio-hint';
@@ -113,8 +113,9 @@ export const LmStudioFormSection = ({
             }
             hitSlop={8}
           >
-            <Ionicons
-              name={controller.showLmstudioToken ? 'eye-off' : 'eye'}
+            <SymbolIcon
+              name={controller.showLmstudioToken ? 'eye.slash' : 'eye'}
+              fallback={controller.showLmstudioToken ? 'eye-off' : 'eye'}
               size={18}
               color={form.colors.secondaryLabel}
             />

@@ -1,6 +1,9 @@
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Pressable, StyleSheet } from 'react-native';
 import { useAspenGroveTheme } from '@/interface/hooks/useAspenGroveTheme';
+import {
+  SymbolIcon,
+  type SymbolGlyph,
+} from '@/interface/ui/components/SymbolIcon';
 import { loomUiTokens } from '@interface/ui/value-objects/loom-ui-tokens';
 
 type ComposerSendButtonProps = {
@@ -18,10 +21,23 @@ type ComposerSendButtonProps = {
   readonly sendTestID?: string;
 };
 
+const SEND: SymbolGlyph = {
+  name: 'arrowshape.up.circle.fill',
+  fallback: { mci: 'arrow-up-bold-circle' },
+};
+const SAVE: SymbolGlyph = {
+  name: 'checkmark.circle.fill',
+  fallback: { mci: 'check-circle' },
+};
+const SAVING: SymbolGlyph = {
+  name: 'ellipsis.circle.fill',
+  fallback: { mci: 'dots-horizontal-circle' },
+};
+
 /**
  * Latent Spaces' send control (MessageField.swift:31-37,62-69): a green
- * filled arrow circle (`arrowshape.up.circle.fill`; Material Community's
- * bold arrow circle is the nearest glyph without SF Symbols), hidden while
+ * filled arrow circle (`arrowshape.up.circle.fill`, `.title2`; Material
+ * Community's bold arrow circle where SF Symbols don't exist), hidden while
  * the field is empty. While a reply streams it is a stop circle in the
  * primary color (`stop.circle.fill`, MessageField.swift:63-66) that cancels
  * it (MessageField.swift:77-81). Saving an edit, which streams nothing,
@@ -55,8 +71,9 @@ export const ComposerSendButton = ({
           { opacity: stopping ? 0.4 : pressed ? 0.65 : 1 },
         ]}
       >
-        <MaterialCommunityIcons
-          name="stop-circle"
+        <SymbolIcon
+          name="stop.circle.fill"
+          fallback={{ mci: 'stop-circle' }}
           size={loomUiTokens.composer.sendIconSize}
           color={colors.primary}
         />
@@ -76,14 +93,8 @@ export const ComposerSendButton = ({
         { opacity: visible ? (pressed ? 0.65 : 1) : 0 },
       ]}
     >
-      <MaterialCommunityIcons
-        name={
-          sending
-            ? 'dots-horizontal-circle'
-            : sendLabel === 'Save'
-              ? 'check-circle'
-              : 'arrow-up-bold-circle'
-        }
+      <SymbolIcon
+        {...(sending ? SAVING : sendLabel === 'Save' ? SAVE : SEND)}
         size={loomUiTokens.composer.sendIconSize}
         color={sending ? colors.primary : colors.green}
       />

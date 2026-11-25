@@ -1,10 +1,10 @@
 import { StyleSheet, Text } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   FormButtonRow,
   FormSection,
   formText,
 } from '@/interface/ui/components/form';
+import { SymbolIcon } from '@/interface/ui/components/SymbolIcon';
 import { loomUiTokens } from '@/interface/ui/value-objects/loom-ui-tokens';
 import { FormCheckRow } from '../../settings/agents/editor/FormCheckRow';
 import { useModelPickerData } from '../../models/useModelPickerData';
@@ -52,8 +52,9 @@ export const LmStudioModelSection = ({
           detail={option.detail ? `${option.id} · ${option.detail}` : option.id}
           badge={
             option.loaded ? (
-              <Ionicons
-                name="flash"
+              <SymbolIcon
+                name="bolt.fill"
+                fallback="flash"
                 size={13}
                 color={loomUiTokens.colors.accentColor}
               />
