@@ -49,6 +49,7 @@ type BufferTextInputProps = {
   readonly placeholder?: string;
   readonly onReplace: (edit: Replacement) => void;
   readonly onSelectionChange?: (selection: BufferSelection) => void;
+  readonly streamSuffix?: string;
 };
 
 /**
@@ -72,6 +73,7 @@ export const BufferTextInput = ({
   placeholder,
   onReplace,
   onSelectionChange,
+  streamSuffix,
 }: BufferTextInputProps) => {
   const input = useRef<TextInput>(null);
   const tracker = useRef(createChangeTracker(text));
@@ -162,6 +164,11 @@ export const BufferTextInput = ({
       {variant === 'plain' ? text : null}
       {variant === 'single' ? <Text key="single">{text}</Text> : null}
       {variant === 'spans' ? <AuthorRuns runs={runs} /> : null}
+      {streamSuffix ? (
+        <Text style={{ color: bufferTokens.colors.modelText }}>
+          {streamSuffix}
+        </Text>
+      ) : null}
     </AppTextInput>
   );
 };

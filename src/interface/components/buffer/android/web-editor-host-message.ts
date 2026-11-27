@@ -102,6 +102,24 @@ export const parseHostMessage = (raw: string): HostMessage | null => {
     return message as unknown as HostMessage;
   }
   if (
+    message.type === 'generationPatch' &&
+    isInteger(message.epoch) &&
+    isNonNegativeInteger(message.draw) &&
+    isNonNegativeInteger(message.slot) &&
+    isNonNegativeInteger(message.sequence) &&
+    isNonNegativeInteger(message.baseLength) &&
+    typeof message.text === 'string'
+  ) {
+    return message as unknown as HostMessage;
+  }
+  if (
+    message.type === 'generationCommit' &&
+    isInteger(message.epoch) &&
+    isEnds(message.ends)
+  ) {
+    return message as unknown as HostMessage;
+  }
+  if (
     (message.type === 'checkpointRequest' ||
       message.type === 'endComposition') &&
     isInteger(message.epoch)

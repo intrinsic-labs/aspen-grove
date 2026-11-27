@@ -51,11 +51,13 @@ const Editor = ({
   topGap,
   placeholder = '',
   sink,
+  generationPatch,
 }: BufferWebEditorProps) => {
   const webView = useRef<WebView>(null);
   const ready = useRef(false);
-  const latest = useRef({ epoch, text, runs, ends, readOnly, caret });
-  latest.current = { epoch, text, runs, ends, readOnly, caret };
+  const previousGeneration = useRef(generationPatch);
+  const latest = useRef({ epoch, text, runs, ends, readOnly, caret, generationPatch });
+  latest.current = { epoch, text, runs, ends, readOnly, caret, generationPatch };
   const currentStyle = webEditorStyle(
     textStyle,
     headerHeight,
@@ -116,12 +118,23 @@ const Editor = ({
     if (ready.current) send({ type: 'readOnly', epoch, readOnly });
   }, [epoch, readOnly, send]);
 
+  useEffect(() => {
+    if (ready.current && generationPatch) {
+      send({ type: 'generationPatch', epoch, ...generationPatch });
+    } else if (ready.current && previousGeneration.current) {
+      send({ type: 'generationCommit', epoch, ends });
+    }
+    previousGeneration.current = generationPatch;
+  }, [ends, epoch, generationPatch, send]);
+
   const onMessage = useCallback(
     (event: WebViewMessageEvent) => {
       const message = parseEditorMessage(event.nativeEvent.data);
       if (message?.type === 'ready') {
         ready.current = true;
         load();
+        const patch = latest.current.generationPatch;
+        if (patch) send({ type: 'generationPatch', epoch: latest.current.epoch, ...patch });
       } else if (message) {
         receive(message);
       }

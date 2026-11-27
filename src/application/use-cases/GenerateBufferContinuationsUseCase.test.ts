@@ -273,6 +273,25 @@ test('slot order survives out-of-order completion', async () => {
   ).toEqual([0, 1, 2]);
 });
 
+test("the tree's token cap reaches each of three requests", async () => {
+  const f = await bufferGenerationFixture([
+    { text: 'one' },
+    { text: 'two' },
+    { text: 'three' },
+  ]);
+  await f.generate.execute({
+    treeId: f.treeId,
+    pathId: f.pathId,
+    ownerAgentId: f.ownerAgentId,
+    draft: await f.draft('prompt'),
+    count: 3,
+    maxTokens: 37,
+  });
+  expect(f.provider.requests.map((request) => request.maxTokens)).toEqual([
+    37, 37, 37,
+  ]);
+});
+
 test("stale navigation cannot steal the path's focus", async () => {
   const gate = deferred();
   const f = await bufferGenerationFixture([
