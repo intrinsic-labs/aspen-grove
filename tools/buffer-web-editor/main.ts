@@ -26,6 +26,11 @@ import {
 } from './separators';
 import { settleComposition } from './settle-composition';
 import { applyStyle } from './theme';
+import {
+  generationTransaction,
+  generationUpdate,
+  type AppliedGeneration,
+} from './generation-patch';
 
 const editability = new Compartment();
 const editorAccess = (readOnly: boolean) => [
@@ -53,6 +58,7 @@ let acknowledged = 0;
 let layout: OwnerLayout = { ends: [0] };
 let diagnostics = false;
 let idle: ReturnType<typeof setTimeout> | undefined;
+let appliedGeneration: AppliedGeneration | undefined;
 
 /** One line after typing settles: the page's own count, for the receipts. */
 const logSettled = (editor: EditorView): void => {
@@ -126,7 +132,12 @@ const create = (message: LoadMessage): EditorView => {
           autocapitalize: 'sentences',
         }),
         EditorView.updateListener.of((update) => {
-          if (update.docChanged) {
+          if (
+            update.docChanged &&
+            !update.transactions.some((transaction) =>
+              transaction.annotation(generationUpdate)
+            )
+          ) {
             const message = changesOf(update, epoch, revision);
             post(message);
             layout = advanceLayout(
@@ -166,6 +177,7 @@ const load = (message: LoadMessage): void => {
   const scrollTop =
     message.caret === undefined ? 0 : (view?.scrollDOM.scrollTop ?? 0);
   pendingLock = undefined;
+  appliedGeneration = undefined;
   view?.destroy();
   epoch = message.epoch;
   revision = 0;
@@ -247,6 +259,32 @@ const settlePage = async (editor: EditorView, request: SettleMessage) => {
   }
 };
 
+const applyGeneration = (
+  editor: EditorView,
+  message: Extract<HostMessage, { type: 'generationPatch' }>
+) => {
+  const following =
+    editor.state.selection.main.empty &&
+    editor.scrollDOM.scrollHeight -
+      editor.scrollDOM.scrollTop -
+      editor.scrollDOM.clientHeight <=
+      2;
+  const scrollTop = editor.scrollDOM.scrollTop;
+  const prepared = generationTransaction(
+    editor.state,
+    message,
+    appliedGeneration
+  );
+  if (!prepared) return;
+  editor.dispatch(prepared.transaction);
+  appliedGeneration = prepared.applied;
+  if (following) {
+    editor.scrollDOM.scrollTop = editor.scrollDOM.scrollHeight;
+  } else {
+    editor.scrollDOM.scrollTop = scrollTop;
+  }
+};
+
 const receive = (message: HostMessage): void => {
   if (message.type === 'load') {
     load(message);
@@ -254,6 +292,11 @@ const receive = (message: HostMessage): void => {
     if (view) setStyle(view, message.style);
   } else if (message.epoch !== epoch || !view) {
     return;
+  } else if (message.type === 'generationPatch') {
+    applyGeneration(view, message);
+  } else if (message.type === 'generationCommit') {
+    layout = { ends: message.ends };
+    appliedGeneration = undefined;
   } else if (message.type === 'readOnly') {
     void setReadOnly(view, message.readOnly);
   } else if (message.type === 'settle') {

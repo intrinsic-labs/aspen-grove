@@ -1,0 +1,90 @@
+# Generate three literal buffer continuations through mock LM Studio.
+# Run the mock with `--pace 3` so 02-streaming is genuinely mid-stream.
+# Needs a preview bundle (`EXPO_PUBLIC_BUFFER_PREVIEW=1`). The keyboard step
+# delegates to dismiss-buffer-keyboard.yaml, whose iOS/Android actions are
+# platform-guarded because the WebView is not exposed as the same native view.
+appId: com.intrinsiclabs.aspengrove
+env:
+  MOCK_URL: ${MOCK_URL || 'http://localhost:1235'}
+---
+- runFlow: setup.yaml
+- runFlow: ../go-home.yaml
+- runFlow: ../open-home-menu.yaml
+- tapOn: 'New Buffer'
+- extendedWaitUntil:
+    visible:
+      id: buffer-screen
+    timeout: 15000
+
+# Phase 6b's base-model selection steps, against the already configured mock.
+- repeat:
+    times: 4
+    while:
+      notVisible:
+        id: buffer-model-screen
+    commands:
+      - tapOn:
+          id: buffer-model-button
+      - waitForAnimationToEnd
+- tapOn:
+    id: buffer-model-provider-lmstudio
+- extendedWaitUntil:
+    visible:
+      id: buffer-model-option-mock-base
+    timeout: 10000
+- tapOn:
+    id: buffer-model-option-mock-base
+- extendedWaitUntil:
+    visible:
+      id: buffer-screen
+    timeout: 10000
+
+- tapOn:
+    id: buffer-document
+- inputText: 'The snow fell '
+- waitForAnimationToEnd
+- assertVisible:
+    id: buffer-document
+    text: 'The snow fell '
+- runFlow: ../dismiss-buffer-keyboard.yaml
+
+# Default is two; choose three and draw.
+- tapOn:
+    id: buffer-generate-count-increase
+- assertVisible:
+    id: buffer-generate-count-value
+    text: '3'
+- tapOn:
+    id: buffer-generate-generate-button
+- extendedWaitUntil:
+    visible:
+      id: buffer-generate-stop-all
+    timeout: 10000
+- takeScreenshot: 02-streaming
+- extendedWaitUntil:
+    notVisible:
+      id: buffer-generate-stop-all
+    timeout: 60000
+- assertVisible: 'Branch 1 of 3'
+- assertVisible:
+    id: buffer-document
+    text: 'The snow fell  the water toward grove path river model under aspen thread wind turns\. small pattern every and slowly leaf branch while quiet another remembers words\. roots its light loom weaves carries across signal the water toward grove\. path river model under aspen thread wind turns small pattern every and\. slowly leaf'
+- takeScreenshot: 03-first-saved
+
+# The existing sibling pill persists the alternate choice, then returns to
+# slot zero and proves its entire literal continuation (including spacing).
+- tapOn:
+    id: buffer-branch-next
+- extendedWaitUntil:
+    visible: 'Branch 2 of 3'
+    timeout: 10000
+- takeScreenshot: 04-second-sibling
+- tapOn:
+    id: buffer-branch-prev
+- extendedWaitUntil:
+    visible: 'Branch 1 of 3'
+    timeout: 10000
+- assertVisible:
+    id: buffer-document
+    text: 'The snow fell  the water toward grove path river model under aspen thread wind turns\. small pattern every and slowly leaf branch while quiet another remembers words\. roots its light loom weaves carries across signal the water toward grove\. path river model under aspen thread wind turns small pattern every and\. slowly leaf'
+- takeScreenshot: 05-first-restored

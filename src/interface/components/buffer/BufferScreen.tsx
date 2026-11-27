@@ -5,6 +5,7 @@ import {
   useKeyboardState,
 } from 'react-native-keyboard-controller';
 import { useHeaderHeight, useNavigation } from 'expo-router/react-navigation';
+import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { LoomTree } from '@domain/entities';
 import { useAppServices } from '@interface/composition';
@@ -45,6 +46,9 @@ import {
 } from './buffer-preview-document';
 import { materialize } from '@application/services/buffer/document-ranges';
 import { samplePreview } from './buffer-preview-sample';
+import { BufferModelButton } from './BufferModelButton';
+import { BufferGenerationControls } from './BufferGenerationControls';
+import { useBufferGeneration } from './useBufferGeneration';
 
 type BufferScreenProps = {
   readonly tree: LoomTree;
@@ -61,6 +65,7 @@ const { layout, control, bar } = bufferTokens;
  */
 export const BufferScreen = ({ tree }: BufferScreenProps) => {
   const navigation = useNavigation();
+  const router = useRouter();
   const headerHeight = useHeaderHeight();
   const insets = useSafeAreaInsets();
   const keyboardVisible = useKeyboardState((state) => state.isVisible);
@@ -76,8 +81,21 @@ export const BufferScreen = ({ tree }: BufferScreenProps) => {
   const [fixtureEpoch, setFixtureEpoch] = useState(0);
 
   useLayoutEffect(() => {
-    navigation.setOptions({ title: tree.title ?? 'Buffer' });
-  }, [navigation, tree.title]);
+    navigation.setOptions({
+      title: tree.title ?? 'Buffer',
+      headerRightContainerStyle: { paddingRight: 6 },
+      headerRight: () => (
+        <BufferModelButton
+          onPress={() =>
+            router.push({
+              pathname: '/tree/[treeId]/buffer-model',
+              params: { treeId: tree.id },
+            })
+          }
+        />
+      ),
+    });
+  }, [navigation, router, tree.id, tree.title]);
 
   const textStyle = useMemo(
     () => ({
@@ -108,6 +126,7 @@ export const BufferScreen = ({ tree }: BufferScreenProps) => {
     composition,
     hasWebEngine
   );
+  const generation = useBufferGeneration(tree.id, real.pathId);
   useBufferLeaveGuard({ dirty: real.dirty, commit: real.commit });
   const previewFeed = useBufferPreview(barrier);
   const {
@@ -174,6 +193,7 @@ export const BufferScreen = ({ tree }: BufferScreenProps) => {
           onReplace={onReplace}
           onSelection={onSelection}
           sink={sink}
+          generationPatch={fixture ? undefined : generation.projection}
         />
         {/* The measurement receipt belongs to fixture runs, never a real document. */}
         {fixture && engine === 'web' ? (
@@ -207,7 +227,17 @@ export const BufferScreen = ({ tree }: BufferScreenProps) => {
           ]}
         >
           {pill ? (
-            <BufferChoicePill choice={pill} onSwitch={real.switchTo} />
+            <BufferChoicePill
+              choice={pill}
+              onSwitch={(action) => {
+                generation.stop();
+                const slot = generation.slots.find(
+                  (entry) => entry.nodeId === action.nodeId
+                )?.slot;
+                if (slot !== undefined) generation.selectSlot(slot);
+                void real.switchTo(action);
+              }}
+            />
           ) : fixture && count > 1 ? (
             <BufferSiblingControl
               index={preview.selected}
@@ -226,6 +256,34 @@ export const BufferScreen = ({ tree }: BufferScreenProps) => {
               onEngine={setFixtureEngine}
             />
           ) : null}
+          {fixture ? null : (
+            <BufferGenerationControls
+              count={generation.count}
+              onChangeCount={generation.setCount}
+              canGenerate={generation.canGenerate && !real.readOnly}
+              disabledReason={generation.disabledReason}
+              running={generation.running}
+              slots={generation.slots}
+              activeSlot={generation.activeSlot}
+              onGenerate={() =>
+                void real.generate(
+                  generation.generate,
+                  generation.clearProjection
+                )
+              }
+              onStop={generation.stop}
+              onSelectSlot={(slot) => {
+                if (!generation.selectSlot(slot)) return;
+                const nodeId = generation.slots.find(
+                  (entry) => entry.slot === slot
+                )?.nodeId;
+                const entry = pill?.set.entries.find(
+                  (candidate) => candidate.action.nodeId === nodeId
+                );
+                if (entry) void real.switchTo(entry.action);
+              }}
+            />
+          )}
         </Pressable>
       </KeyboardAvoidingView>
       <HeaderScrollEdge />

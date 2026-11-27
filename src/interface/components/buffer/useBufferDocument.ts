@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { BufferSwitchAction } from '@application/services/buffer/buffer-draft';
+import type { BufferDraft } from '@application/services/buffer/buffer-draft';
 import type { BufferPositionChoices } from '@application/services/buffer/buffer-choices';
 import type { OpenedBufferDocument } from '@application/use-cases/OpenBufferDocumentUseCase';
 import type { LoomTree } from '@domain/entities';
@@ -94,7 +95,8 @@ export const useBufferDocument = (
     (
       opened: OpenedBufferDocument,
       rebaseOn?: typeof doc,
-      switchedPosition?: number
+      switchedPosition?: number,
+      preserveEditor = false
     ) => {
       const snapshot = rebaseOn;
       const reloaded = previewFromPassages(opened.passages);
@@ -104,7 +106,7 @@ export const useBufferDocument = (
         current.index.document !== snapshot.index.document;
       barrier.reset();
       setDoc(snapshot ? rebaseTyping(reloaded, snapshot, current) : reloaded);
-      if (!typedSince) setEpoch((value) => value + 1);
+      if (!typedSince && !preserveEditor) setEpoch((value) => value + 1);
       setChoices(opened.choices);
       const command = snapshot !== undefined || switchedPosition !== undefined;
       const switchedRange =
@@ -112,7 +114,7 @@ export const useBufferDocument = (
           ? undefined
           : reloaded.index.ranges[switchedPosition];
       let kept = caretOnReload(caretRef.current, reloaded, switchedPosition);
-      if (webEditor) {
+      if (webEditor && !preserveEditor) {
         kept = command ? (switchedRange?.start ?? kept ?? 0) : undefined;
       }
       if (!typedSince) setLoadCaret(kept);
@@ -163,7 +165,8 @@ export const useBufferDocument = (
         document: ReturnType<typeof latest>['index']['document']
       ) => Promise<BufferCommandResult>,
       keepsText: boolean,
-      switchedPosition?: number
+      switchedPosition?: number,
+      preserveEditor = false
     ): Promise<boolean> => {
       if (inflight.current) return inflight.current;
       if (!enabled || status !== 'ready' || recovery)
@@ -194,7 +197,8 @@ export const useBufferDocument = (
             show(
               result.opened,
               keepsText ? snapshot : undefined,
-              switchedPosition
+              switchedPosition,
+              preserveEditor
             );
             setCommitError(null);
           }
@@ -228,6 +232,23 @@ export const useBufferDocument = (
         action.position
       ),
     [run, session]
+  );
+  const generate = useCallback(
+    (
+      execute: (draft: BufferDraft, baseLength: number) => Promise<unknown>,
+      onSettled?: () => void
+    ) =>
+      run(
+        async (document) => {
+          const result = await session.generate(document, execute);
+          if (result.kind === 'done') onSettled?.();
+          return result;
+        },
+        false,
+        undefined,
+        true
+      ),
+    [latest, run, session]
   );
   /** Typing on screen that is not yet a saved version. */
   const document = doc.index.document;
@@ -272,6 +293,8 @@ export const useBufferDocument = (
     /** What the pill can offer at the passage holding the caret. */
     choices: choices[position] ?? choices[choices.length - 1],
     commit,
+    generate,
+    pathId: session.opened?.pathId,
     dirty,
     switchTo,
     /** A failed open or save, as one line for the screen. */

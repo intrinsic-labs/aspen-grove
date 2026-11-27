@@ -2,7 +2,10 @@ import type {
   BufferDraft,
   BufferSwitchAction,
 } from '@application/services/buffer/buffer-draft';
-import type { BufferDocument } from '@application/services/buffer/document-ranges';
+import {
+  indexDocument,
+  type BufferDocument,
+} from '@application/services/buffer/document-ranges';
 import { draftFromDocument } from '@application/services/buffer/draft-from-document';
 import { reserveBufferDraft } from '@application/services/buffer/reserve-buffer-draft';
 import {
@@ -138,6 +141,49 @@ export class BufferDocumentSession {
     return this.enqueue(() => this.command(document, action));
   }
 
+  /**
+   * Reserves the exact flushed draft, lets the generation use case commit and
+   * extend it, then reopens the path. The callback owns inference; this session
+   * only keeps it serialized with saves and switches.
+   */
+  generate(
+    document: BufferDocument,
+    execute: (draft: BufferDraft, baseLength: number) => Promise<unknown>
+  ): Promise<BufferCommandResult> {
+    return this.enqueue(async () => {
+      const opened = this.current;
+      if (!opened || this.recovering) {
+        return {
+          kind: 'failed',
+          message: 'Unsaved text needs attention first',
+        };
+      }
+      let draft: BufferDraft | null = null;
+      try {
+        draft = await this.prepare(opened, document, undefined, true);
+        if (!draft) throw new Error('Could not snapshot this buffer.');
+        await this.deps.drafts.put(draft);
+        this.reserved = draft;
+        await execute(draft, indexDocument(document).length);
+        return await this.settled();
+      } catch (error) {
+        try {
+          const probe = await this.deps.open.execute({
+            treeId: this.deps.treeId,
+          });
+          if (probe.revision !== opened.revision) {
+            this.current = probe;
+            await this.discardReserved(probe).catch(() => undefined);
+            return { kind: 'done', opened: probe };
+          }
+        } catch {
+          // The generation error below remains the useful one.
+        }
+        return { kind: 'failed', message: messageOf(error) };
+      }
+    });
+  }
+
   /** The user gave up the recovery draft: clear it and resume saving. */
   dismissRecovery(): Promise<void> {
     return this.enqueue(async () => {
@@ -162,10 +208,11 @@ export class BufferDocumentSession {
   private prepare(
     opened: OpenedBufferDocument,
     document: BufferDocument,
-    action?: BufferSwitchAction
+    action?: BufferSwitchAction,
+    keepEmpty = false
   ): Promise<BufferDraft | null> {
     const text = draftFromDocument(opened, document, {
-      keepEmpty: action !== undefined,
+      keepEmpty: keepEmpty || action !== undefined,
     });
     if (!text) return Promise.resolve(null);
     return reserveBufferDraft(opened.graph, opened.path, text, {

@@ -16,7 +16,7 @@ import {
 } from './separators';
 
 /** States the breaks outright (undo and redo restore them this way). */
-const setBreaks = StateEffect.define<readonly Break[]>();
+export const setBreaks = StateEffect.define<readonly Break[]>();
 /** Breaks a paste brings, at their positions in the document after it. */
 const addBreaks = StateEffect.define<readonly Break[]>();
 
