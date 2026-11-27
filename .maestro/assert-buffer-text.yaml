@@ -1,0 +1,18 @@
+# Asserts the buffer's document shows text matching -e TEXT (a regex).
+# iOS: the document is a native input whose value carries the id
+# `buffer-document`. Android: the editor is a WebView (`buffer-web-editor`)
+# that exposes its text as plain nodes, so the text is matched without the id.
+appId: com.intrinsiclabs.aspengrove
+---
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          id: buffer-document
+          text: ${TEXT}
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible: ${TEXT}

@@ -39,16 +39,30 @@ env:
       id: buffer-screen
     timeout: 10000
 
-- tapOn:
-    id: buffer-document
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: buffer-document
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          id: buffer-web-editor
 - inputText: 'The snow fell '
 - waitForAnimationToEnd
-- assertVisible:
-    id: buffer-document
-    text: 'The snow fell '
+- runFlow:
+    file: ../assert-buffer-text.yaml
+    env:
+      TEXT: 'The snow fell.*'
 - runFlow: ../dismiss-buffer-keyboard.yaml
 
-# Default is two; choose three and draw.
+# The count starts at one (DEFAULT_PARALLEL_CONTINUATIONS, cleared by setup);
+# choose three and draw.
+- tapOn:
+    id: buffer-generate-count-increase
 - tapOn:
     id: buffer-generate-count-increase
 - assertVisible:
@@ -66,9 +80,10 @@ env:
       id: buffer-generate-stop-all
     timeout: 60000
 - assertVisible: 'Branch 1 of 3'
-- assertVisible:
-    id: buffer-document
-    text: 'The snow fell  the water toward grove path river model under aspen thread wind turns\. small pattern every and slowly leaf branch while quiet another remembers words\. roots its light loom weaves carries across signal the water toward grove\. path river model under aspen thread wind turns small pattern every and\. slowly leaf'
+- runFlow:
+    file: ../assert-buffer-text.yaml
+    env:
+      TEXT: 'The snow fell  the water toward grove path river model under aspen thread wind turns\. small pattern every and slowly leaf branch while quiet another remembers words\. roots its light loom weaves carries across signal the water toward grove\. path river model under aspen thread wind turns small pattern every and\. slowly leaf'
 - takeScreenshot: 03-first-saved
 
 # The existing sibling pill persists the alternate choice, then returns to
@@ -84,7 +99,8 @@ env:
 - extendedWaitUntil:
     visible: 'Branch 1 of 3'
     timeout: 10000
-- assertVisible:
-    id: buffer-document
-    text: 'The snow fell  the water toward grove path river model under aspen thread wind turns\. small pattern every and slowly leaf branch while quiet another remembers words\. roots its light loom weaves carries across signal the water toward grove\. path river model under aspen thread wind turns small pattern every and\. slowly leaf'
+- runFlow:
+    file: ../assert-buffer-text.yaml
+    env:
+      TEXT: 'The snow fell  the water toward grove path river model under aspen thread wind turns\. small pattern every and slowly leaf branch while quiet another remembers words\. roots its light loom weaves carries across signal the water toward grove\. path river model under aspen thread wind turns small pattern every and\. slowly leaf'
 - takeScreenshot: 05-first-restored
