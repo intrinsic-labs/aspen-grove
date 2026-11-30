@@ -134,7 +134,7 @@ public class BufferCompositionModule: Module {
     let shouldFollow = followingTail
     let preservedY = preservedOffsetY
     DispatchQueue.main.async { [weak self, weak view] in
-      guard let self, let view, self.streamingTail, self.textView === view else { return }
+      guard let self, let view, self.textView === view else { return }
       let top = -view.adjustedContentInset.top
       let bottom = max(
         top,

@@ -34,7 +34,8 @@ export const useNativeTailFollow = (streaming: boolean) => {
     if (!streaming) state.current = initialTailFollowState();
   }, [streaming]);
 
-  const onTouchStart = useCallback(() => {
+  const onTouchMove = useCallback(() => {
+    if (state.current.readerInteracting) return;
     state.current = beginTailInteraction(state.current);
     sync();
   }, [sync]);
@@ -80,7 +81,7 @@ export const useNativeTailFollow = (streaming: boolean) => {
   );
 
   return {
-    onTouchStart,
+    onTouchMove,
     onTouchEnd,
     onScroll,
     onContentSizeChange,
