@@ -74,7 +74,36 @@ env:
     visible:
       id: buffer-generate-stop-all
     timeout: 10000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: buffer-document
+            text: 'The snow fell\s+\S+\s+\S+\s+\S+.*'
+          timeout: 10000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: 'The snow fell\s+\S+\s+\S+\s+\S+.*'
+          timeout: 10000
 - takeScreenshot: 02-streaming
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - copyTextFrom:
+          id: buffer-document
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - copyTextFrom:
+          id: buffer-web-editor
+- runScript: remember-buffer-stream.js
 - extendedWaitUntil:
     notVisible:
       id: buffer-generate-stop-all
@@ -83,11 +112,25 @@ env:
 - runFlow:
     file: ../assert-buffer-text.yaml
     env:
-      TEXT: 'The snow fell  the water toward grove path river model under aspen thread wind turns\. small pattern every and slowly leaf branch while quiet another remembers words\. roots its light loom weaves carries across signal the water toward grove\. path river model under aspen thread wind turns small pattern every and\. slowly leaf'
+      TEXT: '${output.streamingBuffer}'
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - copyTextFrom:
+          id: buffer-document
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - copyTextFrom:
+          id: buffer-web-editor
+- runScript: remember-buffer-settled.js
 - takeScreenshot: 03-first-saved
 
-# The existing sibling pill persists the alternate choice, then returns to
-# slot zero and proves its entire literal continuation (including spacing).
+# The sibling pill persists the alternate choice, then returns to slot zero
+# and proves the exact continuation captured after settlement. No assertion
+# depends on which mock request reached the server first.
 - tapOn:
     id: buffer-branch-next
 - extendedWaitUntil:
@@ -102,5 +145,5 @@ env:
 - runFlow:
     file: ../assert-buffer-text.yaml
     env:
-      TEXT: 'The snow fell  the water toward grove path river model under aspen thread wind turns\. small pattern every and slowly leaf branch while quiet another remembers words\. roots its light loom weaves carries across signal the water toward grove\. path river model under aspen thread wind turns small pattern every and\. slowly leaf'
+      TEXT: '${output.settledBuffer}'
 - takeScreenshot: 05-first-restored
