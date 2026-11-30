@@ -1181,7 +1181,8 @@ dialogue.
   saves it as versions. A fixture link loads an in-memory review document instead. Its header's
   Model action shows the selected verified base model and opens `buffer.model`. During a
   draw, only the visible slot is projected as a model-coloured suffix; it is not a draft or
-  database write, and verified settlement replaces that projection with the saved passage.
+  database write, and verified settlement adopts that same slot's saved passage without changing
+  the prose the writer was watching.
 - **Where:** Route `tree/[treeId]` for a buffer-mode tree (`TreeModeScreen`), under the
   transparent header titled with the tree's title. A natively scrolling multiline input fills
   the screen; a band under it, above the keyboard and safe area, holds the floating branch pill
@@ -1275,16 +1276,17 @@ dialogue.
 - **Reach:** Preview build → `buffer.create` → `buffer.model` → type a prompt → choose `buffer-generate-count-value` → `buffer-generate-generate-button`; switch a saved result with its draw status or `buffer.siblings`.
 - **Requires:** The buffer preview switch and an eligible base model selected for the tree.
 - **Selector:** working — `buffer-generate-controls`, `buffer-generate-generate`, `buffer-generate-count-decrease`, `buffer-generate-count-value`, `buffer-generate-count-increase`, `buffer-generate-generate-button`, `buffer-generate-stop-all`, `buffer-generate-disabled-reason`, slots `buffer-generate-slot-<slot>`, `buffer-generate-slot-status-<slot>`, `buffer-generate-slot-error-toggle-<slot>`, `buffer-generate-slot-error-detail-<slot>`
-- **Code:** `src/interface/components/buffer/BufferGenerationControls.tsx`, `src/interface/components/buffer/useBufferGeneration.ts`, `src/interface/components/buffer/useBufferGenerationEligibility.ts`, `src/interface/components/buffer/buffer-generation-state.ts`, `src/interface/components/buffer/BufferScreen.tsx`, `src/interface/components/chat/parallel/ContinuationGenerateControl.tsx`, `src/interface/components/chat/parallel/useContinuationCount.ts`, `src/interface/components/chat/parallel/useBufferedSlotText.ts`, `src/interface/components/chat/parallel/parallel-slots-state.ts`, `src/interface/components/chat/parallel/describe-slot-failure.ts`, `src/application/use-cases/GenerateBufferContinuationsUseCase.ts`, `src/application/services/dialogue-continuation/run-continuation-slots.ts`, `src/infrastructure/persistence/watermelon/repositories/WatermelonBufferGenerationRepository.ts`
+- **Code:** `src/interface/components/buffer/BufferGenerationControls.tsx`, `src/interface/components/buffer/useBufferGeneration.ts`, `src/interface/components/buffer/useBufferGenerationEligibility.ts`, `src/interface/components/buffer/buffer-generation-state.ts`, `src/interface/components/buffer/BufferScreen.tsx`, `src/interface/components/chat/parallel/ContinuationGenerateControl.tsx`, `src/interface/components/chat/parallel/useContinuationCount.ts`, `src/interface/components/chat/parallel/useBufferedSlotText.ts`, `src/interface/components/chat/parallel/parallel-slots-state.ts`, `src/interface/components/chat/parallel/slot-card-state.ts`, `src/interface/components/chat/parallel/describe-slot-failure.ts`, `src/application/use-cases/GenerateBufferContinuationsUseCase.ts`, `src/application/services/buffer/buffer-graph.ts`, `src/application/services/dialogue-continuation/run-continuation-slots.ts`, `src/infrastructure/persistence/watermelon/repositories/WatermelonBufferGenerationRepository.ts`
 - **Backend:** `POST /v1/completions` for LM Studio or the OpenRouter legacy text route, one concurrent request per slot; verified nodes, edges, raw responses and the lowest surviving primary path/cursor selection are settled through `IBufferMutationRepository` in WatermelonDB. Display deltas write nothing.
 - **Status:** restricted (developer preview, off unless `EXPO_PUBLIC_BUFFER_PREVIEW=1`)
-- **Notes:** Slot zero stays visible and primary even when slower slots settle first; if it fails, the lowest saved survivor replaces only its suffix. Stop, navigation and unmount invalidate late display callbacks. The Android page applies sequence-keyed generation patches outside undo/history and preserves selection; iOS appends an extra model-coloured child without feeding it through the edit reducer. Flow: `.maestro/mock/buffer-loop.yaml`.
+- **Notes:** Slot zero stays visible and becomes Branch 1 even when other slots persist first; if it fails, the lowest saved survivor replaces only its suffix. A user-stopped slot keeps its partial text and reads "stopped", using the dialogue rail's wording rather than failure copy. Stop, navigation and unmount invalidate late display callbacks. The Android page applies sequence-keyed generation patches outside undo/history and preserves selection; iOS appends an extra model-coloured child without feeding it through the edit reducer. Flow: `.maestro/mock/buffer-loop.yaml` captures the streamed and settled text instead of assuming mock request arrival order, then switches away and back.
 
 ### Branch control
 - **ID:** `buffer.siblings`
 - **Purpose:** Switches between alternative endings at the buffer's branch point: previous and
-  next, including the verified survivors of a generated draw; switching replaces the ending,
-  keeps the shared opening, and persists the path, cursor and selection together.
+  next, including verified survivors of a generated draw in their saved slot order; switching
+  replaces the ending, keeps the shared opening, and persists the path, cursor and selection
+  together.
 - **Where:** Buffer screen, a floating pill centered in the band under the document (never full
   width, a gap above the keyboard or bottom safe area). On a real document it shows at the passage
   holding the caret: the branches there when that position has more than one child family. The
@@ -1292,8 +1294,8 @@ dialogue.
 - **Reach:** Preview build → `buffer.create` → `buffer-load-sample` → `buffer-branch-next`.
 - **Requires:** The buffer preview switch; a buffer with siblings (the sample).
 - **Selector:** working — `buffer-branch-control`, `buffer-branch-dots`, `buffer-branch-prev`, `buffer-branch-next`, `buffer-branch-value` (the label text)
-- **Code:** `src/interface/components/buffer/BufferSiblingControl.tsx`, `src/interface/components/buffer/branch-dots.ts`, `src/interface/components/buffer/BufferChoicePill.tsx`, `src/interface/components/buffer/buffer-choice-pill.ts`, `src/interface/components/buffer/BufferGenerationControls.tsx`, `src/interface/components/buffer/useBufferGeneration.ts`, `src/application/services/buffer/buffer-choices.ts`, `src/interface/components/buffer/BufferScreen.tsx`, `src/interface/components/buffer/buffer-preview-document.ts`, `src/interface/components/buffer/composition-barrier.ts`
-- **Backend:** WatermelonDB for a real document (`describeBufferChoices` lists sibling families in draw/slot order; tapping one calls `switchTo` with its `branch` action, which commits typing and atomically rewrites path, cursor and selection); fixture siblings in memory for the sample
+- **Code:** `src/interface/components/buffer/BufferSiblingControl.tsx`, `src/interface/components/buffer/branch-dots.ts`, `src/interface/components/buffer/BufferChoicePill.tsx`, `src/interface/components/buffer/buffer-choice-pill.ts`, `src/interface/components/buffer/BufferGenerationControls.tsx`, `src/interface/components/buffer/useBufferGeneration.ts`, `src/application/services/buffer/buffer-graph.ts`, `src/application/services/buffer/buffer-choices.ts`, `src/interface/components/buffer/BufferScreen.tsx`, `src/interface/components/buffer/buffer-preview-document.ts`, `src/interface/components/buffer/composition-barrier.ts`
+- **Backend:** WatermelonDB for a real document (`indexBufferGraph` orders only siblings from the same draw by `metadata.buffer.slot`, preserving existing order across draws, edits and other siblings; `describeBufferChoices` exposes that order, and tapping one calls `switchTo` with its `branch` action, which commits typing and atomically rewrites path, cursor and selection); fixture siblings in memory for the sample
 - **Status:** restricted (developer preview, off unless `EXPO_PUBLIC_BUFFER_PREVIEW=1`)
 - **Checked:** 2026-11-27
 - **Notes:** Accessibility: one adjustable element, label "Branch", value "Branch 1 of 2", hint "Swipe up or down to switch to another ending of this text" (the chevrons are not separate stops).
