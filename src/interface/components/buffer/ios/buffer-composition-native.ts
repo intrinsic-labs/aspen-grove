@@ -14,8 +14,6 @@ export interface BufferCompositionNative {
   endComposition(): Promise<boolean>;
   /** Enables offset correction while an ephemeral model suffix is growing. */
   setStreamingTail(active: boolean): Promise<void>;
-  /** Records whether streaming should follow the end, plus the reader's offset. */
-  setTailFollowing(following: boolean, offsetY: number): Promise<void>;
 }
 
 /** Null on Android, in Jest and in a build without the module. */

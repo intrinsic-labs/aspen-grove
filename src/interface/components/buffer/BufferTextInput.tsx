@@ -102,7 +102,7 @@ export const BufferTextInput = ({
   }, [composition]);
   const selection = useRef<BufferSelection | null>(null);
   useNativeComposition(composition, onComposition);
-  const tailFollow = useNativeTailFollow(streaming);
+  useNativeTailFollow(streaming);
   // A document loaded wholesale (a fixture, not a sibling switch) gets a fresh
   // native input with its caret pinned to the start until the user moves it:
   // Android otherwise keeps the end of the new text in view. The screen says
@@ -134,14 +134,13 @@ export const BufferTextInput = ({
   const onSelection = useCallback(
     (event: NativeSyntheticEvent<TextInputSelectionChangeEventData>) => {
       selection.current = event.nativeEvent.selection;
-      tailFollow.onSelection(event.nativeEvent.selection);
       const { start, end } = event.nativeEvent.selection;
       if (atStart && (start !== 0 || end !== 0)) {
         setAtStart(false);
       }
       onSelectionChange?.(event.nativeEvent.selection);
     },
-    [atStart, onSelectionChange, tailFollow]
+    [atStart, onSelectionChange]
   );
 
   return (
@@ -159,11 +158,6 @@ export const BufferTextInput = ({
       placeholderTextColor={bufferTokens.colors.placeholder}
       onChange={onChange}
       onSelectionChange={onSelection}
-      onTouchMove={tailFollow.onTouchMove}
-      onTouchEnd={tailFollow.onTouchEnd}
-      onScroll={tailFollow.onScroll}
-      onContentSizeChange={tailFollow.onContentSizeChange}
-      onLayout={tailFollow.onLayout}
       style={[
         styles.input,
         textStyle,
