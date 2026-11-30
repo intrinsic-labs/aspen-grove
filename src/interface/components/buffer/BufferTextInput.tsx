@@ -20,6 +20,7 @@ import { useNativeComposition } from './ios/useNativeComposition';
 import { bufferCompositionNative } from './ios/buffer-composition-native';
 import { waitForNativeText } from './wait-for-native-text';
 import { createChangeTracker } from './native-change-tracker';
+import { useNativeTailFollow } from './ios/useNativeTailFollow';
 
 /**
  * How the document is handed to the native input. `spans` is the product:
@@ -50,6 +51,7 @@ type BufferTextInputProps = {
   readonly onReplace: (edit: Replacement) => void;
   readonly onSelectionChange?: (selection: BufferSelection) => void;
   readonly streamSuffix?: string;
+  readonly streaming?: boolean;
 };
 
 /**
@@ -74,6 +76,7 @@ export const BufferTextInput = ({
   onReplace,
   onSelectionChange,
   streamSuffix,
+  streaming = false,
 }: BufferTextInputProps) => {
   const input = useRef<TextInput>(null);
   const tracker = useRef(createChangeTracker(text));
@@ -99,6 +102,7 @@ export const BufferTextInput = ({
   }, [composition]);
   const selection = useRef<BufferSelection | null>(null);
   useNativeComposition(composition, onComposition);
+  const tailFollow = useNativeTailFollow(streaming);
   // A document loaded wholesale (a fixture, not a sibling switch) gets a fresh
   // native input with its caret pinned to the start until the user moves it:
   // Android otherwise keeps the end of the new text in view. The screen says
@@ -130,13 +134,14 @@ export const BufferTextInput = ({
   const onSelection = useCallback(
     (event: NativeSyntheticEvent<TextInputSelectionChangeEventData>) => {
       selection.current = event.nativeEvent.selection;
+      tailFollow.onSelection(event.nativeEvent.selection);
       const { start, end } = event.nativeEvent.selection;
       if (atStart && (start !== 0 || end !== 0)) {
         setAtStart(false);
       }
       onSelectionChange?.(event.nativeEvent.selection);
     },
-    [atStart, onSelectionChange]
+    [atStart, onSelectionChange, tailFollow]
   );
 
   return (
@@ -154,6 +159,11 @@ export const BufferTextInput = ({
       placeholderTextColor={bufferTokens.colors.placeholder}
       onChange={onChange}
       onSelectionChange={onSelection}
+      onTouchStart={tailFollow.onTouchStart}
+      onTouchEnd={tailFollow.onTouchEnd}
+      onScroll={tailFollow.onScroll}
+      onContentSizeChange={tailFollow.onContentSizeChange}
+      onLayout={tailFollow.onLayout}
       style={[
         styles.input,
         textStyle,

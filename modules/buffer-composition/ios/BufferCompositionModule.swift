@@ -13,6 +13,9 @@ public class BufferCompositionModule: Module {
   private var composing = false
   private var poll: Timer?
   private var observers: [NSObjectProtocol] = []
+  private var streamingTail = false
+  private var followingTail = true
+  private var preservedOffsetY: CGFloat = 0
 
   public func definition() -> ModuleDefinition {
     Name("BufferComposition")
@@ -49,6 +52,18 @@ public class BufferCompositionModule: Module {
       view.unmarkText()
       self.refresh(view)
       return true
+    }.runOnQueue(.main)
+
+    AsyncFunction("setStreamingTail") { (active: Bool) in
+      self.streamingTail = active
+      if !active {
+        self.followingTail = true
+      }
+    }.runOnQueue(.main)
+
+    AsyncFunction("setTailFollowing") { (following: Bool, offsetY: Double) in
+      self.followingTail = following
+      self.preservedOffsetY = CGFloat(offsetY)
     }.runOnQueue(.main)
   }
 
@@ -98,6 +113,7 @@ public class BufferCompositionModule: Module {
   /// while one is open a short poll watches for it to close.
   private func refresh(_ view: UITextView) {
     textView = view
+    restoreStreamingViewport(after: view)
     let marked = view.markedTextRange != nil
     if marked {
       startPolling()
@@ -108,6 +124,25 @@ public class BufferCompositionModule: Module {
     guard marked != composing else { return }
     composing = marked
     sendEvent("onCompositionChange", ["composing": marked])
+  }
+
+  /// React Native restores the caret and calls `scrollRangeToVisible` after
+  /// replacing attributed text. Run after that setter returns so a reader who
+  /// left the tail keeps the offset chosen during the drag.
+  private func restoreStreamingViewport(after view: UITextView) {
+    guard streamingTail else { return }
+    let shouldFollow = followingTail
+    let preservedY = preservedOffsetY
+    DispatchQueue.main.async { [weak self, weak view] in
+      guard let self, let view, self.streamingTail, self.textView === view else { return }
+      let top = -view.adjustedContentInset.top
+      let bottom = max(
+        top,
+        view.contentSize.height - view.bounds.height + view.adjustedContentInset.bottom
+      )
+      let y = shouldFollow ? bottom : min(max(preservedY, top), bottom)
+      view.setContentOffset(CGPoint(x: view.contentOffset.x, y: y), animated: false)
+    }
   }
 
   private func startPolling() {

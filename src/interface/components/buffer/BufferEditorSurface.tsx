@@ -39,6 +39,7 @@ type BufferEditorSurfaceProps = {
   /** What the web editor applies from the page; stable across renders. */
   readonly sink: WebEditorSink;
   readonly generationPatch?: GenerationPatch;
+  readonly generationRunning?: boolean;
 };
 
 const PLACEHOLDER = 'Start writing';
@@ -63,6 +64,7 @@ export const BufferEditorSurface = ({
   onSelection,
   sink,
   generationPatch,
+  generationRunning = false,
 }: BufferEditorSurfaceProps) =>
   hasWebEngine && engine === 'web' ? (
     <BufferWebEditor
@@ -96,5 +98,6 @@ export const BufferEditorSurface = ({
       onReplace={onReplace}
       onSelectionChange={onSelection}
       streamSuffix={generationPatch?.text}
+      streaming={generationRunning}
     />
   );
