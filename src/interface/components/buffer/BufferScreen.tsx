@@ -49,6 +49,7 @@ import { samplePreview } from './buffer-preview-sample';
 import { BufferModelButton } from './BufferModelButton';
 import { BufferGenerationControls } from './BufferGenerationControls';
 import { useBufferGeneration } from './useBufferGeneration';
+import { bufferChoiceRow } from './buffer-control-layout';
 
 type BufferScreenProps = {
   readonly tree: LoomTree;
@@ -168,6 +169,7 @@ export const BufferScreen = ({ tree }: BufferScreenProps) => {
   );
   const count = siblingCount(preview);
   const pill = fixture ? undefined : pillChoice(real.choices);
+  const choiceRow = bufferChoiceRow(Boolean(pill));
   const showFixtures =
     text.length === 0 && (fixture || real.status !== 'loading');
 
@@ -194,6 +196,7 @@ export const BufferScreen = ({ tree }: BufferScreenProps) => {
           onSelection={onSelection}
           sink={sink}
           generationPatch={fixture ? undefined : generation.projection}
+          generationRunning={!fixture && generation.running}
         />
         {/* The measurement receipt belongs to fixture runs, never a real document. */}
         {fixture && engine === 'web' ? (
@@ -226,36 +229,45 @@ export const BufferScreen = ({ tree }: BufferScreenProps) => {
             },
           ]}
         >
-          {pill ? (
-            <BufferChoicePill
-              choice={pill}
-              onSwitch={(action) => {
-                generation.stop();
-                const slot = generation.slots.find(
-                  (entry) => entry.nodeId === action.nodeId
-                )?.slot;
-                if (slot !== undefined) generation.selectSlot(slot);
-                void real.switchTo(action);
-              }}
-            />
-          ) : fixture && count > 1 ? (
-            <BufferSiblingControl
-              index={preview.selected}
-              count={count}
-              label={`Branch ${preview.selected + 1} of ${count}`}
-              onSelect={onSelectSibling}
-            />
-          ) : showFixtures ? (
-            <BufferFixtureControls
-              variant={variant}
-              engine={fixtureEngine}
-              onLoadSample={() => load(samplePreview())}
-              onLoadStress={(length) => load(stressPreview(length))}
-              onLoadParagraphs={() => load(paragraphStressPreview())}
-              onVariant={setVariant}
-              onEngine={setFixtureEngine}
-            />
-          ) : null}
+          {fixture ? (
+            count > 1 ? (
+              <BufferSiblingControl
+                index={preview.selected}
+                count={count}
+                label={`Branch ${preview.selected + 1} of ${count}`}
+                onSelect={onSelectSibling}
+              />
+            ) : showFixtures ? (
+              <BufferFixtureControls
+                variant={variant}
+                engine={fixtureEngine}
+                onLoadSample={() => load(samplePreview())}
+                onLoadStress={(length) => load(stressPreview(length))}
+                onLoadParagraphs={() => load(paragraphStressPreview())}
+                onVariant={setVariant}
+                onEngine={setFixtureEngine}
+              />
+            ) : null
+          ) : (
+            <View
+              testID="buffer-choice-row"
+              style={[styles.choiceRow, { minHeight: choiceRow.minHeight }]}
+            >
+              {choiceRow.choiceVisible && pill ? (
+                <BufferChoicePill
+                  choice={pill}
+                  onSwitch={(action) => {
+                    generation.stop();
+                    const slot = generation.slots.find(
+                      (entry) => entry.nodeId === action.nodeId
+                    )?.slot;
+                    if (slot !== undefined) generation.selectSlot(slot);
+                    void real.switchTo(action);
+                  }}
+                />
+              ) : null}
+            </View>
+          )}
           {fixture ? null : (
             <BufferGenerationControls
               count={generation.count}
@@ -301,5 +313,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     minHeight: bar.topGap + control.height,
     paddingTop: bar.topGap,
+  },
+  choiceRow: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
