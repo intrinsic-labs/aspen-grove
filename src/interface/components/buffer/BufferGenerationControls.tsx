@@ -4,6 +4,7 @@ import type { ParallelSlotView } from '../chat/parallel/parallel-slots-state';
 import { ContinuationGenerateControl } from '../chat/parallel/ContinuationGenerateControl';
 import { AppText } from '@/interface/ui/value-objects';
 import { useAspenGroveTheme } from '@/interface/hooks/useAspenGroveTheme';
+import { bufferSlotStatusLabel } from './buffer-generation-state';
 
 type Props = {
   readonly count: number;
@@ -16,13 +17,6 @@ type Props = {
   readonly onGenerate: () => void;
   readonly onStop: () => void;
   readonly onSelectSlot: (slot: number) => void;
-};
-
-const statusLabel = (slot: ParallelSlotView): string => {
-  if (slot.status === 'streaming' || slot.status === 'stopping')
-    return 'running';
-  if (slot.nodeId) return 'saved';
-  return 'failed';
 };
 
 export const BufferGenerationControls = ({
@@ -62,7 +56,7 @@ export const BufferGenerationControls = ({
       {slots.length ? (
         <View style={styles.slots}>
           {slots.map((slot) => {
-            const status = statusLabel(slot);
+            const status = bufferSlotStatusLabel(slot);
             const failed = status === 'failed';
             return (
               <View key={slot.slot} style={styles.slotWrap}>

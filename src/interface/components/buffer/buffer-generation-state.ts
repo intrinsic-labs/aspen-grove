@@ -1,4 +1,14 @@
 import type { ParallelSlotView } from '../chat/parallel/parallel-slots-state';
+import { toSlotCardState } from '../chat/parallel/slot-card-state';
+
+export const bufferSlotStatusLabel = (slot: ParallelSlotView): string => {
+  if (slot.status === 'streaming' || slot.status === 'stopping') {
+    return 'running';
+  }
+  if (slot.status === 'cancelled') return toSlotCardState(slot).label;
+  if (slot.nodeId) return 'saved';
+  return 'failed';
+};
 
 export const isSavedBufferSlot = (slot: ParallelSlotView): boolean =>
   slot.nodeId !== undefined;

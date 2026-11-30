@@ -3,7 +3,10 @@ import type { ContinuationSlotListener } from '@application/services/dialogue-co
 import type { ULID } from '@domain/value-objects';
 import { act, renderHook } from '@interface/test-support/render-hook';
 import { useAppServices } from '@interface/composition';
-import { primaryBufferSlot } from './buffer-generation-state';
+import {
+  bufferSlotStatusLabel,
+  primaryBufferSlot,
+} from './buffer-generation-state';
 import { useBufferGeneration } from './useBufferGeneration';
 
 jest.mock('@interface/composition', () => ({ useAppServices: jest.fn() }));
@@ -90,6 +93,17 @@ test('slot zero failed selects lowest survivor', () => {
       { slot: 2, status: 'done', text: 'two', nodeId: id('007') },
     ])
   ).toBe(1);
+});
+
+test('a stopped slot reads as stopped, not failed', () => {
+  const label = bufferSlotStatusLabel({
+    slot: 0,
+    status: 'cancelled',
+    text: 'partial text',
+    nodeId,
+  });
+  expect(label).toBe('stopped');
+  expect(label).not.toBe('failed');
 });
 
 test('failed draw leaves prose writable', async () => {
