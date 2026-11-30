@@ -101,8 +101,9 @@ env:
     when:
       platform: Android
     commands:
+      # The id lands on the WebView's empty frame; the prose is its text node.
       - copyTextFrom:
-          id: buffer-web-editor
+          text: 'The snow fell.*'
 - runScript: remember-buffer-stream.js
 - extendedWaitUntil:
     notVisible:
@@ -123,8 +124,9 @@ env:
     when:
       platform: Android
     commands:
+      # The id lands on the WebView's empty frame; the prose is its text node.
       - copyTextFrom:
-          id: buffer-web-editor
+          text: 'The snow fell.*'
 - runScript: remember-buffer-settled.js
 - takeScreenshot: 03-first-saved
 
