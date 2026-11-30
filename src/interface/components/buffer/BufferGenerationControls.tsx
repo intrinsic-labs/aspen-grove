@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { ParallelSlotView } from '../chat/parallel/parallel-slots-state';
 import { ContinuationGenerateControl } from '../chat/parallel/ContinuationGenerateControl';
 import { AppText } from '@/interface/ui/value-objects';
 import { useAspenGroveTheme } from '@/interface/hooks/useAspenGroveTheme';
 import { bufferSlotStatusLabel } from './buffer-generation-state';
+import { createGenerateAfterStopGuard } from './generate-after-stop-guard';
 
 type Props = {
   readonly count: number;
@@ -33,6 +34,8 @@ export const BufferGenerationControls = ({
 }: Props) => {
   const { colors } = useAspenGroveTheme();
   const [details, setDetails] = useState<number | null>(null);
+  const generateGuard = useRef(createGenerateAfterStopGuard());
+  generateGuard.current.update(running);
   return (
     <View testID="buffer-generate-controls" style={styles.wrap}>
       <ContinuationGenerateControl
@@ -41,7 +44,7 @@ export const BufferGenerationControls = ({
         onChangeCount={onChangeCount}
         canGenerate={canGenerate}
         running={running}
-        onGenerate={onGenerate}
+        onGenerate={() => generateGuard.current.run(onGenerate)}
         onStopAll={onStop}
       />
       {!canGenerate && !running ? (
