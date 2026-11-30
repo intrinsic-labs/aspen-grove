@@ -50,6 +50,7 @@ import { BufferModelButton } from './BufferModelButton';
 import { BufferGenerationControls } from './BufferGenerationControls';
 import { useBufferGeneration } from './useBufferGeneration';
 import { bufferChoiceRow } from './buffer-control-layout';
+import { useGenerateAfterStopGuard } from './generate-after-stop-guard';
 
 type BufferScreenProps = {
   readonly tree: LoomTree;
@@ -128,6 +129,7 @@ export const BufferScreen = ({ tree }: BufferScreenProps) => {
     hasWebEngine
   );
   const generation = useBufferGeneration(tree.id, real.pathId);
+  const generateAfterStop = useGenerateAfterStopGuard(generation.running);
   useBufferLeaveGuard({ dirty: real.dirty, commit: real.commit });
   const previewFeed = useBufferPreview(barrier);
   const {
@@ -278,12 +280,18 @@ export const BufferScreen = ({ tree }: BufferScreenProps) => {
               slots={generation.slots}
               activeSlot={generation.activeSlot}
               onGenerate={() =>
-                void real.generate(
-                  generation.generate,
-                  generation.clearProjection
+                generateAfterStop.run(
+                  () =>
+                    void real.generate(
+                      generation.generate,
+                      generation.clearProjection
+                    )
                 )
               }
-              onStop={generation.stop}
+              onStop={() => {
+                generateAfterStop.noteStop();
+                generation.stop();
+              }}
               onSelectSlot={(slot) => {
                 if (!generation.selectSlot(slot)) return;
                 const nodeId = generation.slots.find(

@@ -1,19 +1,73 @@
-import {
-  BUFFER_GENERATE_SETTLEMENT_GUARD_MS,
-  createGenerateAfterStopGuard,
-} from './generate-after-stop-guard';
+import { createElement } from 'react';
+import { act } from '@interface/test-support/render-hook';
+import { BufferGenerationControls } from './BufferGenerationControls';
+import { useGenerateAfterStopGuard } from './generate-after-stop-guard';
 
-test('a press right after Stop becomes Generate is ignored', () => {
+type TestNode = {
+  props: { readonly onPress: () => void };
+};
+type TestRenderer = {
+  root: { findByProps: (props: object) => TestNode };
+  update: (element: unknown) => void;
+  unmount: () => void;
+};
+const renderer = require('react-test-renderer') as {
+  create: (element: unknown) => TestRenderer;
+};
+
+test('a Stop then a tap within 600 ms starts nothing, even after the controls remount', async () => {
   let time = 1_000;
   const generate = jest.fn();
-  const guard = createGenerateAfterStopGuard(() => time);
+  const stop = jest.fn();
 
-  guard.update(true);
-  guard.update(false);
-  expect(guard.run(generate)).toBe(false);
+  const Harness = ({ running }: { readonly running: boolean }) => {
+    const guard = useGenerateAfterStopGuard(running, () => time);
+    return createElement(BufferGenerationControls, {
+      key: running ? 'streaming-controls' : 'settled-controls',
+      count: 1,
+      onChangeCount: () => {},
+      canGenerate: true,
+      disabledReason: '',
+      running,
+      slots: [],
+      activeSlot: null,
+      onGenerate: () => guard.run(generate),
+      onStop: () => {
+        guard.noteStop();
+        stop();
+      },
+      onSelectSlot: () => {},
+    });
+  };
+
+  let tree!: TestRenderer;
+  await act(() => {
+    tree = renderer.create(createElement(Harness, { running: true }));
+  });
+
+  await act(() =>
+    tree.root
+      .findByProps({ testID: 'buffer-generate-stop-all' })
+      .props.onPress()
+  );
+  expect(stop).toHaveBeenCalledTimes(1);
+
+  await act(() => tree.update(createElement(Harness, { running: false })));
+  time += 400;
+  await act(() =>
+    tree.root
+      .findByProps({ testID: 'buffer-generate-generate-button' })
+      .props.onPress()
+  );
   expect(generate).not.toHaveBeenCalled();
 
-  time += BUFFER_GENERATE_SETTLEMENT_GUARD_MS;
-  expect(guard.run(generate)).toBe(true);
+  time += 300;
+  await act(() =>
+    tree.root
+      .findByProps({ testID: 'buffer-generate-generate-button' })
+      .props.onPress()
+  );
   expect(generate).toHaveBeenCalledTimes(1);
+
+  await act(() => tree.unmount());
 });
