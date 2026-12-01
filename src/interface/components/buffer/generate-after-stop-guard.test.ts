@@ -15,7 +15,7 @@ const renderer = require('react-test-renderer') as {
   create: (element: unknown) => TestRenderer;
 };
 
-test('a Stop then a tap within 600 ms starts nothing, even after the controls remount', async () => {
+test('a Stop then a tap within 1000 ms starts nothing, even after the controls remount', async () => {
   let time = 1_000;
   const generate = jest.fn();
   const stop = jest.fn();
@@ -61,7 +61,15 @@ test('a Stop then a tap within 600 ms starts nothing, even after the controls re
   );
   expect(generate).not.toHaveBeenCalled();
 
-  time += 300;
+  time += 500;
+  await act(() =>
+    tree.root
+      .findByProps({ testID: 'buffer-generate-generate-button' })
+      .props.onPress()
+  );
+  expect(generate).not.toHaveBeenCalled();
+
+  time += 200;
   await act(() =>
     tree.root
       .findByProps({ testID: 'buffer-generate-generate-button' })

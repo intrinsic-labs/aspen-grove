@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef } from 'react';
 
-export const BUFFER_GENERATE_SETTLEMENT_GUARD_MS = 600;
+export const BUFFER_GENERATE_SETTLEMENT_GUARD_MS = 1000;
 
 export const createGenerateAfterStopGuard = (
   now: () => number = Date.now,
