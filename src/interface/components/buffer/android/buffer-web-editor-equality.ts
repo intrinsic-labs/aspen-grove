@@ -15,6 +15,7 @@ export const bufferWebEditorPropsEqual = (
   after: BufferWebEditorProps
 ): boolean =>
   before.epoch === after.epoch &&
+  before.generationPatch === after.generationPatch &&
   before.readOnly === after.readOnly &&
   before.sink === after.sink &&
   webEditorStylesEqual(styleOf(before), styleOf(after));

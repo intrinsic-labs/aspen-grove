@@ -53,6 +53,54 @@ export const primarySourceIds = (edge: Edge): ReadonlySet<ULID> =>
     edge.sources.filter((s) => s.role === 'primary').map((s) => s.nodeId)
   );
 
+type DrawSlot = {
+  readonly drawId: ULID;
+  readonly slot: number;
+};
+
+const drawSlotOf = (
+  family: ULID,
+  versionsOf: ReadonlyMap<ULID, readonly Node[]>
+): DrawSlot | undefined => {
+  for (const node of versionsOf.get(family) ?? []) {
+    const { drawId, slot } = node.metadata.buffer ?? {};
+    if (drawId !== undefined && slot !== undefined) return { drawId, slot };
+  }
+  return undefined;
+};
+
+/**
+ * A draw persists each continuation when it finishes, so repository order is
+ * completion order. Reorder only the positions occupied by one draw: its
+ * slots become deterministic without moving edits or siblings from another
+ * draw around it.
+ */
+const orderDrawSiblings = (
+  children: readonly ULID[],
+  versionsOf: ReadonlyMap<ULID, readonly Node[]>
+): ULID[] => {
+  const ordered = [...children];
+  const positionsByDraw = new Map<ULID, number[]>();
+  for (const [position, family] of ordered.entries()) {
+    const draw = drawSlotOf(family, versionsOf);
+    if (!draw) continue;
+    push(positionsByDraw, draw.drawId, position);
+  }
+  for (const positions of positionsByDraw.values()) {
+    const families = positions
+      .map((position) => ordered[position])
+      .sort(
+        (left, right) =>
+          (drawSlotOf(left, versionsOf)?.slot ?? 0) -
+          (drawSlotOf(right, versionsOf)?.slot ?? 0)
+      );
+    positions.forEach((position, index) => {
+      ordered[position] = families[index];
+    });
+  }
+  return ordered;
+};
+
 export const indexBufferGraph = (
   nodes: readonly Node[],
   edges: readonly Edge[]
@@ -109,6 +157,13 @@ export const indexBufferGraph = (
 
   issues.push(...findTraversalCycles(childLists));
 
+  const childFamilies = new Map(
+    [...childLists].map(([parent, children]) => [
+      parent,
+      orderDrawSiblings(children, lineage.versionsOf),
+    ])
+  );
+
   const rootIds = nodes
     .filter((node) => !incoming.has(node.id))
     .sort(
@@ -125,7 +180,7 @@ export const indexBufferGraph = (
     versionsOf: lineage.versionsOf,
     incoming,
     outgoing,
-    childFamilies: childLists,
+    childFamilies,
     rootIds,
     issues,
   };

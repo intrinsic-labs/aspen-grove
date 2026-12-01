@@ -20,6 +20,7 @@ import { useNativeComposition } from './ios/useNativeComposition';
 import { bufferCompositionNative } from './ios/buffer-composition-native';
 import { waitForNativeText } from './wait-for-native-text';
 import { createChangeTracker } from './native-change-tracker';
+import { useNativeTailFollow } from './ios/useNativeTailFollow';
 
 /**
  * How the document is handed to the native input. `spans` is the product:
@@ -49,6 +50,8 @@ type BufferTextInputProps = {
   readonly placeholder?: string;
   readonly onReplace: (edit: Replacement) => void;
   readonly onSelectionChange?: (selection: BufferSelection) => void;
+  readonly streamSuffix?: string;
+  readonly streaming?: boolean;
 };
 
 /**
@@ -72,6 +75,8 @@ export const BufferTextInput = ({
   placeholder,
   onReplace,
   onSelectionChange,
+  streamSuffix,
+  streaming = false,
 }: BufferTextInputProps) => {
   const input = useRef<TextInput>(null);
   const tracker = useRef(createChangeTracker(text));
@@ -97,6 +102,7 @@ export const BufferTextInput = ({
   }, [composition]);
   const selection = useRef<BufferSelection | null>(null);
   useNativeComposition(composition, onComposition);
+  useNativeTailFollow(streaming);
   // A document loaded wholesale (a fixture, not a sibling switch) gets a fresh
   // native input with its caret pinned to the start until the user moves it:
   // Android otherwise keeps the end of the new text in view. The screen says
@@ -162,6 +168,11 @@ export const BufferTextInput = ({
       {variant === 'plain' ? text : null}
       {variant === 'single' ? <Text key="single">{text}</Text> : null}
       {variant === 'spans' ? <AuthorRuns runs={runs} /> : null}
+      {streamSuffix ? (
+        <Text style={{ color: bufferTokens.colors.modelText }}>
+          {streamSuffix}
+        </Text>
+      ) : null}
     </AppTextInput>
   );
 };

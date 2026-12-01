@@ -59,4 +59,13 @@ export type BufferWebEditorProps = {
   readonly topGap: number;
   readonly placeholder?: string;
   readonly sink: WebEditorSink;
+  readonly generationPatch?: GenerationPatch;
+};
+
+export type GenerationPatch = {
+  readonly draw: number;
+  readonly slot: number;
+  readonly sequence: number;
+  readonly baseLength: number;
+  readonly text: string;
 };

@@ -82,6 +82,20 @@ export type SettleMessage = {
   readonly epoch: number;
   readonly requestId: number;
 };
+export type GenerationPatchMessage = {
+  readonly type: 'generationPatch';
+  readonly epoch: number;
+  readonly draw: number;
+  readonly slot: number;
+  readonly sequence: number;
+  readonly baseLength: number;
+  readonly text: string;
+};
+export type GenerationCommitMessage = {
+  readonly type: 'generationCommit';
+  readonly epoch: number;
+  readonly ends: readonly number[];
+};
 export type SettledMessage = {
   readonly type: 'settled';
   readonly epoch: number;
@@ -91,6 +105,8 @@ export type SettledMessage = {
 
 export type HostMessage =
   | SettleMessage
+  | GenerationPatchMessage
+  | GenerationCommitMessage
   | {
       readonly type: 'readOnly';
       readonly epoch: number;

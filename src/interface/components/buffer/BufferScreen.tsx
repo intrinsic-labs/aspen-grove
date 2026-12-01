@@ -47,6 +47,10 @@ import {
 import { materialize } from '@application/services/buffer/document-ranges';
 import { samplePreview } from './buffer-preview-sample';
 import { BufferModelButton } from './BufferModelButton';
+import { BufferGenerationControls } from './BufferGenerationControls';
+import { useBufferGeneration } from './useBufferGeneration';
+import { bufferChoiceRow } from './buffer-control-layout';
+import { useGenerateAfterStopGuard } from './generate-after-stop-guard';
 
 type BufferScreenProps = {
   readonly tree: LoomTree;
@@ -124,6 +128,8 @@ export const BufferScreen = ({ tree }: BufferScreenProps) => {
     composition,
     hasWebEngine
   );
+  const generation = useBufferGeneration(tree.id, real.pathId);
+  const generateAfterStop = useGenerateAfterStopGuard(generation.running);
   useBufferLeaveGuard({ dirty: real.dirty, commit: real.commit });
   const previewFeed = useBufferPreview(barrier);
   const {
@@ -165,6 +171,7 @@ export const BufferScreen = ({ tree }: BufferScreenProps) => {
   );
   const count = siblingCount(preview);
   const pill = fixture ? undefined : pillChoice(real.choices);
+  const choiceRow = bufferChoiceRow(Boolean(pill));
   const showFixtures =
     text.length === 0 && (fixture || real.status !== 'loading');
 
@@ -190,6 +197,8 @@ export const BufferScreen = ({ tree }: BufferScreenProps) => {
           onReplace={onReplace}
           onSelection={onSelection}
           sink={sink}
+          generationPatch={fixture ? undefined : generation.projection}
+          generationRunning={!fixture && generation.running}
         />
         {/* The measurement receipt belongs to fixture runs, never a real document. */}
         {fixture && engine === 'web' ? (
@@ -222,26 +231,79 @@ export const BufferScreen = ({ tree }: BufferScreenProps) => {
             },
           ]}
         >
-          {pill ? (
-            <BufferChoicePill choice={pill} onSwitch={real.switchTo} />
-          ) : fixture && count > 1 ? (
-            <BufferSiblingControl
-              index={preview.selected}
-              count={count}
-              label={`Branch ${preview.selected + 1} of ${count}`}
-              onSelect={onSelectSibling}
+          {fixture ? (
+            count > 1 ? (
+              <BufferSiblingControl
+                index={preview.selected}
+                count={count}
+                label={`Branch ${preview.selected + 1} of ${count}`}
+                onSelect={onSelectSibling}
+              />
+            ) : showFixtures ? (
+              <BufferFixtureControls
+                variant={variant}
+                engine={fixtureEngine}
+                onLoadSample={() => load(samplePreview())}
+                onLoadStress={(length) => load(stressPreview(length))}
+                onLoadParagraphs={() => load(paragraphStressPreview())}
+                onVariant={setVariant}
+                onEngine={setFixtureEngine}
+              />
+            ) : null
+          ) : (
+            <View
+              testID="buffer-choice-row"
+              style={[styles.choiceRow, { minHeight: choiceRow.minHeight }]}
+            >
+              {choiceRow.choiceVisible && pill ? (
+                <BufferChoicePill
+                  choice={pill}
+                  onSwitch={(action) => {
+                    generation.stop();
+                    const slot = generation.slots.find(
+                      (entry) => entry.nodeId === action.nodeId
+                    )?.slot;
+                    if (slot !== undefined) generation.selectSlot(slot);
+                    void real.switchTo(action);
+                  }}
+                />
+              ) : null}
+            </View>
+          )}
+          {fixture ? null : (
+            <BufferGenerationControls
+              count={generation.count}
+              onChangeCount={generation.setCount}
+              canGenerate={generation.canGenerate && !real.readOnly}
+              disabledReason={generation.disabledReason}
+              running={generation.running}
+              slots={generation.slots}
+              activeSlot={generation.activeSlot}
+              onGenerate={() =>
+                generateAfterStop.run(
+                  () =>
+                    void real.generate(
+                      generation.generate,
+                      generation.clearProjection
+                    )
+                )
+              }
+              onStop={() => {
+                generateAfterStop.noteStop();
+                generation.stop();
+              }}
+              onSelectSlot={(slot) => {
+                if (!generation.selectSlot(slot)) return;
+                const nodeId = generation.slots.find(
+                  (entry) => entry.slot === slot
+                )?.nodeId;
+                const entry = pill?.set.entries.find(
+                  (candidate) => candidate.action.nodeId === nodeId
+                );
+                if (entry) void real.switchTo(entry.action);
+              }}
             />
-          ) : showFixtures ? (
-            <BufferFixtureControls
-              variant={variant}
-              engine={fixtureEngine}
-              onLoadSample={() => load(samplePreview())}
-              onLoadStress={(length) => load(stressPreview(length))}
-              onLoadParagraphs={() => load(paragraphStressPreview())}
-              onVariant={setVariant}
-              onEngine={setFixtureEngine}
-            />
-          ) : null}
+          )}
         </Pressable>
       </KeyboardAvoidingView>
       <HeaderScrollEdge />
@@ -259,5 +321,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     minHeight: bar.topGap + control.height,
     paddingTop: bar.topGap,
+  },
+  choiceRow: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

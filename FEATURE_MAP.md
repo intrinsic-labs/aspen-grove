@@ -1,7 +1,7 @@
 ---
 feature-map: 1
 root: .
-revision: 39c9b4cea8744d0e8f2210a33d546ead912a2f3f
+revision: 274ad996c55341b95cacbd9a6f5adb2b1312ff3e
 reconciled: 2026-11-10
 ---
 # Aspen Grove feature map
@@ -139,7 +139,7 @@ stays until the user makes one.
   `user_preferences.tree_onboarding_completed_at`
 - **Status:** live
 - **Checked:** 2026-11-27
-- **Notes:** The gate wraps the root `Stack`, so no route mounts until bootstrap is `ready`.
+- **Notes:** The gate wraps the root `Stack`, so no route mounts until bootstrap is `ready`. The composition root gives buffer open and generation one shared in-process live-draw registry.
   The smoke-tree seeding in the orchestrator is switched off (see the first-launch notes).
 
 ## Home and trees
@@ -598,6 +598,7 @@ stays until the user makes one.
   and OpenAI Responses). Uses discovered output limits without fetching on send. Writes `nodes`, `edges`,
   `raw_api_responses` and `path_states`.
 - **Status:** live
+- **Checked:** 2026-11-27
 - **Notes:** While it streams, `chat-composer-stop` stops it as it stops a send: streamed
   text is kept, unmarked, as the new sibling; a stop before
   any text saves nothing and the old response comes back.
@@ -739,7 +740,7 @@ stays until the user makes one.
   server). Generate is disabled while a single send or regenerate runs; send and regenerate
   wait while several stream.
 - **Selector:** working — `chat-continuation-generate` (control row), `chat-continuation-count-decrease`, `chat-continuation-count-value`, `chat-continuation-count-increase`, `chat-continuation-generate-button`, `chat-continuation-stop-all`, cards `chat-continuation-slot-<slot>` (slot 0 to 3), card state `chat-continuation-slot-state-<slot>-<state>` (state is `pending`, `streaming`, `stopping`, `done`, `stopped`, `interrupted` or `failed`), `chat-continuation-slot-stop-<slot>`, `chat-continuation-slot-error-<slot>` (the plain line), `chat-continuation-slot-error-toggle-<slot>` (the failed card's pressable), `chat-continuation-slot-error-detail-<slot>` (shown once tapped); once saved, the card's pressable is `chat-continuation-card-<nodeId>`
-- **Code:** `src/interface/components/chat/parallel/useParallelRail.ts`, `src/interface/components/chat/parallel/useParallelContinuations.ts`, `src/interface/components/chat/parallel/parallel-slots-state.ts`, `src/interface/components/chat/parallel/rail-cards.ts`, `src/interface/components/chat/parallel/slot-card-state.ts`, `src/interface/components/chat/parallel/useContinuationCount.ts`, `src/interface/components/chat/parallel/describe-slot-failure.ts`, `src/interface/components/chat/parallel/ContinuationGenerateControl.tsx`, `src/interface/components/chat/parallel/StreamingContinuationCard.tsx`, `src/application/services/text/strip-markdown.ts`, `src/interface/components/chat/parallel/FailedCardBody.tsx`, `src/interface/components/chat/parallel/continuation-rail-view.ts`, `src/interface/components/chat/useSavedLmStudioEndpoint.ts`, `src/application/services/llm/lmstudio-unreachable-copy.ts`, `src/application/use-cases/GenerateParallelContinuationsUseCase.ts`, `src/application/services/llm/request-max-tokens.ts`, `src/infrastructure/llm/CatalogModelOutputLimits.ts`, `src/application/services/dialogue-continuation/`, `src/infrastructure/persistence/watermelon/repositories/WatermelonContinuationCountPreferenceRepository.ts`
+- **Code:** `src/interface/components/chat/parallel/useParallelRail.ts`, `src/interface/components/chat/parallel/useParallelContinuations.ts`, `src/interface/components/chat/parallel/parallel-slots-state.ts`, `src/interface/components/chat/parallel/rail-cards.ts`, `src/interface/components/chat/parallel/slot-card-state.ts`, `src/interface/components/chat/parallel/useContinuationCount.ts`, `src/interface/components/chat/parallel/describe-slot-failure.ts`, `src/interface/components/chat/parallel/ContinuationGenerateControl.tsx`, `src/interface/components/chat/parallel/StreamingContinuationCard.tsx`, `src/application/services/text/strip-markdown.ts`, `src/interface/components/chat/parallel/FailedCardBody.tsx`, `src/interface/components/chat/parallel/continuation-rail-view.ts`, `src/interface/components/chat/useSavedLmStudioEndpoint.ts`, `src/application/services/llm/lmstudio-unreachable-copy.ts`, `src/application/use-cases/GenerateParallelContinuationsUseCase.ts`, `src/application/use-cases/GenerateBufferContinuationsUseCase.ts`, `src/application/services/buffer/prepare-buffer-generation.ts`, `src/application/services/buffer/active-buffer-draws.ts`, `src/application/services/buffer/buffer-provenance-parents.ts`, `src/application/services/llm/request-max-tokens.ts`, `src/infrastructure/llm/CatalogModelOutputLimits.ts`, `src/application/services/dialogue-continuation/`, `src/infrastructure/persistence/watermelon/repositories/WatermelonBufferGenerationRepository.ts`, `src/infrastructure/persistence/watermelon/repositories/WatermelonContinuationCountPreferenceRepository.ts`
 - **Backend:** N separate streaming requests to the provider call in `chat.composer` (OpenRouter,
   LM Studio, Anthropic or OpenAI), one independent abort controller per card, not a provider `n`
   (a base-model text request, not sent from here, is likewise one request per slot). Writes WatermelonDB `nodes`, `edges`,
@@ -747,7 +748,12 @@ stays until the user makes one.
   `loom_trees.last_message_at`; the active path changes only when a card is made current. The
   count is remembered app-wide in WatermelonDB local storage
   (`aspen_grove.parallel_continuations.count`, default 1). Reads `user_preferences` for the
-  saved LM Studio address, named on a failed card.
+  saved LM Studio address, named on a failed card. Buffer generation reuses the same slot
+  runner with literal text-completion prompts; it atomically writes each slot's node, complete
+  parent sources and gzip raw evidence, then activates the lowest surviving slot only if the
+  path revision still matches. A path-scoped pending draw repairs activation on reopen without
+  repeating inference; reopening while that draw is live leaves its intent alone so settling
+  slots can still persist. `buffer.generate` supplies the buffer screen projection and controls.
 - **Status:** live
 - **Notes:** A card's caption shows its state in brackets where a saved card has `[n]`, with
   its stop button beside it. Card states: `pending` (caption `[waiting]`, body "Waiting for the model…", request sent,
@@ -778,6 +784,8 @@ stays until the user makes one.
   queue can still end `failed` (timeout). To provoke a failure,
   point the tree's agent at a model id that doesn't exist (type it into the model browser's
   search and tap `agent-editor-model-custom` or `tree-model-custom`).
+  `ContinuationGenerateControl` now accepts a selector prefix; its default remains
+  `chat-continuation`, so every selector above is unchanged while the buffer reuses it.
   Parallel continuations are not read aloud.
 
 ### Tree menu
@@ -1112,7 +1120,9 @@ stays until the user makes one.
   a cache file (`expo-file-system`), then calls `expo-sharing`. Nothing in the sheet is saved
   to the tree.
 - **Status:** live
-- **Notes:** Errors land in `chat-error`. An empty description is left out. Include System
+- **Notes:** Errors land in `chat-error`. Buffer model nodes export the one creation-parent hash
+  they signed, even when their continuation edge names equivalent versions; dialogue nodes
+  continue to export every incoming parent hash. An empty description is left out. Include System
   Message off drops the tree's system context, the agents' system prompts and the text of
   system-authored nodes (kept with empty text, so the hash chain holds) (Aspen Grove's
   counterpart of Latent Spaces' one system message); Include Bookmarks off drops bookmark
@@ -1157,7 +1167,7 @@ dialogue.
   `default_model_agent_id`), `paths`, `path_nodes`, `path_states` (`mode: buffer`) via the
   Watermelon repositories
 - **Status:** restricted (developer preview, off unless `EXPO_PUBLIC_BUFFER_PREVIEW=1`)
-- **Checked:** 2026-11-27
+- **Checked:** 2026-11-30T18:16Z
 - **Notes:** The buffer reopens on its real rows (see `buffer.editor`). Not ephemeral: an empty buffer stays in Recents. Titled "Untitled Buffer".
   Home lists buffer trees only in the preview. The dialogue chat adopts a default model agent
   on open, so `TreeModeScreen` never gives it a buffer tree.
@@ -1169,7 +1179,12 @@ dialogue.
   reading as the human's. A buffer tree opens on its real passages (the owner's stored path), and
   typing is kept as a draft that survives a crash; an explicit commit or a version or branch switch
   saves it as versions. A fixture link loads an in-memory review document instead. Its header's
-  Model action shows the selected verified base model and opens `buffer.model`.
+  Model action shows the selected verified base model and opens `buffer.model`. During a
+  draw, only the visible slot is projected as a model-coloured suffix; it is not a draft or
+  database write, and verified settlement adopts that same slot's saved passage without changing
+  the prose the writer was watching. On iOS, a drag or text selection stops tail-follow during
+  streaming and the native module holds the reader's offset against React Native's per-token caret scroll
+  (a `contentOffset` observer puts it back); scrolling back to the bottom resumes it.
 - **Where:** Route `tree/[treeId]` for a buffer-mode tree (`TreeModeScreen`), under the
   transparent header titled with the tree's title. A natively scrolling multiline input fills
   the screen; a band under it, above the keyboard and safe area, holds the floating branch pill
@@ -1183,10 +1198,11 @@ dialogue.
   go back: the back key, swipe-back or header back button saves the typing as versions first
   (`.maestro/mock/buffer-edit.yaml`).
 - **Requires:** The buffer preview switch. No model, no key.
-- **Selector:** working — `buffer-screen`, `buffer-model-button`, `buffer-document` (the input), `buffer-control-bar`, `buffer-load-sample`, `buffer-load-5k`, `buffer-load-10k`, `buffer-load-20k`, `buffer-load-stress` (the 30k one), `buffer-load-paragraphs` (the same 30k as real paragraphs), `buffer-variant`, `buffer-engine` (Android only: native input or the CodeMirror WebView; developer-preview speed experiment, default native), `buffer-doc-stats` (web engine only: a transparent receipt `len=<full length> head=<caret> rev=<last applied revision>`, for Maestro or adb), the last three only while the document is empty; on the web engine `buffer-document` is the editor's contenteditable and `buffer-web-editor` its WebView
-- **Code:** `src/interface/components/buffer/BufferScreen.tsx`, `src/interface/components/buffer/BufferTextInput.tsx`, `src/interface/components/buffer/BufferFixtureLink.tsx`, `src/interface/components/buffer/BufferFixtureControls.tsx`, `src/interface/components/buffer/BufferEditorSurface.tsx`, `src/interface/components/buffer/ios/bind-native-composition.ts`, `src/interface/components/buffer/ios/useNativeComposition.ts`, `src/interface/components/buffer/ios/buffer-composition-native.ts`, `modules/buffer-composition/`, `src/interface/components/buffer/android/BufferWebEditor.android.tsx`, `src/interface/components/buffer/android/BufferWebEditor.tsx`, `src/interface/components/buffer/android/buffer-web-editor-props.ts`, `src/interface/components/buffer/android/buffer-web-editor-equality.ts`, `src/interface/components/buffer/android/web-editor-protocol.ts`, `src/interface/components/buffer/android/web-editor-host-message.ts`, `src/interface/components/buffer/android/web-editor-session.ts`, `src/interface/components/buffer/android/useEditorSession.ts`, `src/interface/components/buffer/android/web-editor-style.ts`, `src/interface/components/buffer/BufferDocStats.tsx`, `src/interface/components/buffer/buffer-preview-restore.ts`, `src/interface/components/buffer/buffer-preview-document.ts`, `src/interface/components/buffer/buffer-preview-reconcile.ts`, `src/interface/components/buffer/buffer-preview-composition.ts`, `src/interface/components/buffer/buffer-preview-sample.ts`, `src/interface/components/buffer/useBufferPreview.ts`, `src/interface/components/buffer/useBufferEditorFeed.ts`, `src/interface/components/buffer/useBufferDocument.ts`, `src/interface/components/buffer/useBufferDraftLifecycle.ts`, `src/interface/components/buffer/useBufferLeaveGuard.ts`, `src/interface/components/buffer/buffer-leave-decision.ts`, `src/interface/components/buffer/buffer-document-session.ts`, `src/interface/components/buffer/buffer-draft-saver.ts`, `src/interface/components/buffer/buffer-passages-document.ts`, `src/interface/components/buffer/BufferDocumentNotice.tsx`, `src/application/use-cases/OpenBufferDocumentUseCase.ts`, `src/application/use-cases/StoreBufferDraftUseCase.ts`, `src/application/services/buffer/draft-from-document.ts`, `src/application/services/buffer/reserve-buffer-draft.ts`, `src/application/services/buffer/settle-stored-draft.ts`, `src/application/services/buffer/document-ranges.ts`, `src/application/services/buffer/apply-replacement.ts`, `src/application/services/buffer/owner-layout.ts`, `src/application/services/buffer/ancestor-authorship.ts`, `src/application/services/buffer/myers-diff.ts`, `src/application/services/buffer/text-tokens.ts`, `src/interface/components/buffer/composition-barrier.ts`, `src/interface/components/buffer/android/web-editor-html.generated.ts`, `tools/buffer-web-editor/main.ts`, `tools/buffer-web-editor/model-ranges.ts`, `tools/buffer-web-editor/marks.ts`, `tools/buffer-web-editor/report.ts`, `tools/buffer-web-editor/separators.ts`, `tools/buffer-web-editor/line-separators.ts`, `tools/buffer-web-editor/select-all.ts`, `tools/buffer-web-editor/bridge.ts` (page source; npm run build:buffer-editor regenerates the HTML), `src/interface/components/buffer/derive-replacement.ts`, `src/application/services/buffer/text-boundaries.ts`, `src/application/services/buffer/authorship-runs.ts`, `src/interface/components/buffer/native-change-tracker.ts`, `src/interface/components/buffer/buffer-preview-fixture.ts`, `src/interface/ui/value-objects/tokens/buffer.ts`, `src/interface/ui/value-objects/loom-ui-tokens.ts`
-- **Backend:** WatermelonDB, through `OpenBufferDocumentUseCase` (open), `CommitBufferChangesUseCase` and `SwitchBufferPathUseCase` (save) and `StoreBufferDraftUseCase` (the draft in `localStorage`). The fixtures (sample, stress) stay in memory on the document-range reducer and never touch the database.
+- **Selector:** working — `buffer-screen`, `buffer-model-button`, `buffer-document` (the input), `buffer-control-bar`, `buffer-choice-row` (the real document's always-reserved branch/version row), `buffer-load-sample`, `buffer-load-5k`, `buffer-load-10k`, `buffer-load-20k`, `buffer-load-stress` (the 30k one), `buffer-load-paragraphs` (the same 30k as real paragraphs), `buffer-variant`, `buffer-engine` (Android only: native input or the CodeMirror WebView; developer-preview speed experiment, default native), `buffer-doc-stats` (web engine only: a transparent receipt `len=<full length> head=<caret> rev=<last applied revision>`, for Maestro or adb), the last three only while the document is empty; on the web engine `buffer-document` is the editor's contenteditable and `buffer-web-editor` its WebView
+- **Code:** `src/interface/components/buffer/BufferScreen.tsx`, `src/interface/components/buffer/BufferTextInput.tsx`, `src/interface/components/buffer/useBufferGeneration.ts`, `src/interface/components/buffer/buffer-generation-state.ts`, `src/interface/components/buffer/BufferFixtureLink.tsx`, `src/interface/components/buffer/BufferFixtureControls.tsx`, `src/interface/components/buffer/BufferEditorSurface.tsx`, `src/interface/components/buffer/ios/bind-native-composition.ts`, `src/interface/components/buffer/ios/useNativeComposition.ts`, `src/interface/components/buffer/ios/useNativeTailFollow.ts`, `src/interface/components/buffer/ios/buffer-composition-native.ts`, `modules/buffer-composition/`, `src/interface/components/buffer/android/BufferWebEditor.android.tsx`, `src/interface/components/buffer/android/BufferWebEditor.tsx`, `src/interface/components/buffer/android/buffer-web-editor-props.ts`, `src/interface/components/buffer/android/buffer-web-editor-equality.ts`, `src/interface/components/buffer/android/web-editor-protocol.ts`, `src/interface/components/buffer/android/web-editor-host-message.ts`, `src/interface/components/buffer/android/web-editor-session.ts`, `src/interface/components/buffer/android/useEditorSession.ts`, `src/interface/components/buffer/android/web-editor-style.ts`, `src/interface/components/buffer/BufferDocStats.tsx`, `src/interface/components/buffer/buffer-preview-restore.ts`, `src/interface/components/buffer/buffer-preview-document.ts`, `src/interface/components/buffer/buffer-preview-reconcile.ts`, `src/interface/components/buffer/buffer-preview-composition.ts`, `src/interface/components/buffer/buffer-preview-sample.ts`, `src/interface/components/buffer/useBufferPreview.ts`, `src/interface/components/buffer/useBufferEditorFeed.ts`, `src/interface/components/buffer/useBufferDocument.ts`, `src/interface/components/buffer/useBufferDraftLifecycle.ts`, `src/interface/components/buffer/useBufferLeaveGuard.ts`, `src/interface/components/buffer/buffer-leave-decision.ts`, `src/interface/components/buffer/buffer-document-session.ts`, `src/interface/components/buffer/buffer-draft-saver.ts`, `src/interface/components/buffer/buffer-passages-document.ts`, `src/interface/components/buffer/BufferDocumentNotice.tsx`, `src/application/use-cases/OpenBufferDocumentUseCase.ts`, `src/application/use-cases/StoreBufferDraftUseCase.ts`, `src/application/services/buffer/active-buffer-draws.ts`, `src/application/services/buffer/repair-pending-buffer-generation.ts`, `src/application/services/buffer/draft-from-document.ts`, `src/application/services/buffer/reserve-buffer-draft.ts`, `src/application/services/buffer/settle-stored-draft.ts`, `src/application/services/buffer/document-ranges.ts`, `src/application/services/buffer/apply-replacement.ts`, `src/application/services/buffer/owner-layout.ts`, `src/application/services/buffer/ancestor-authorship.ts`, `src/application/services/buffer/myers-diff.ts`, `src/application/services/buffer/text-tokens.ts`, `src/interface/components/buffer/composition-barrier.ts`, `src/interface/components/buffer/android/web-editor-html.generated.ts`, `tools/buffer-web-editor/main.ts`, `tools/buffer-web-editor/generation-patch.ts`, `tools/buffer-web-editor/model-ranges.ts`, `tools/buffer-web-editor/marks.ts`, `tools/buffer-web-editor/report.ts`, `tools/buffer-web-editor/separators.ts`, `tools/buffer-web-editor/line-separators.ts`, `tools/buffer-web-editor/select-all.ts`, `tools/buffer-web-editor/bridge.ts` (page source; npm run build:buffer-editor regenerates the HTML), `src/interface/components/buffer/derive-replacement.ts`, `src/application/services/buffer/text-boundaries.ts`, `src/application/services/buffer/authorship-runs.ts`, `src/interface/components/buffer/native-change-tracker.ts`, `src/interface/components/buffer/buffer-preview-fixture.ts`, `src/interface/ui/value-objects/tokens/buffer.ts`, `src/interface/ui/value-objects/loom-ui-tokens.ts`
+- **Backend:** WatermelonDB, through `OpenBufferDocumentUseCase` (open and pending-draw activation repair), `CommitBufferChangesUseCase` and `SwitchBufferPathUseCase` (save), `GenerateBufferContinuationsUseCase` (verified generation settlement), and `StoreBufferDraftUseCase` (the draft in `localStorage`). Stream display patches stay in memory and write no rows. Recovery validates saved draw slots and never repeats inference; an in-process live draw is left pending until its own slots settle and complete it. The fixtures (sample, stress) stay in memory on the document-range reducer and never touch the database.
 - **Status:** restricted (developer preview, off unless `EXPO_PUBLIC_BUFFER_PREVIEW=1`)
+- **Checked:** 2026-11-30T19:11Z
 - **Notes:** Real rows: the document is the stored path's passages, `Passage.id` the node id, model nodes model runs, an edit of model text colored against that model text. Typing is stored as a draft after a ~500 ms pause and when the app backgrounds; neither, nor dismissing the keyboard, writes a version. On open a stored draft is replayed through its own command (a lost acknowledgement comes back already applied and clears); one that cannot be replayed stays stored and shows "Copy unsaved text" and "Discard" (`buffer-recovery`, `buffer-recovery-copy`, `buffer-recovery-discard`) above the pill, and a failed save shows `buffer-commit-error`. `commit()` (exposed by `useBufferDocument`) is explicit; nothing commits on unmount. Leaving is the one place it is called for you: `useBufferLeaveGuard` (decision in `buffer-leave-decision.ts`) holds the navigation away from a dirty document (`usePreventRemove`, so Android back, iOS swipe-back and the header button all pass through it), commits, then lets the original action through once; a failed save keeps you on the screen with `buffer-commit-error` and the text, and a clean document is never intercepted, so swipe-back stays native. While the save runs the editor is read-only and the swipe is held.
   The input's value is its children (colored `<Text>` runs); each native change is
   reported as a `{start, end, inserted}` replacement (`deriveReplacement`) against the last
@@ -1229,7 +1245,10 @@ dialogue.
   could not stop is a load with different text, which tore the composition down and dropped the
   candidate. The module is the only way to know (RN exposes no marked state). `buffer-doc-stats`
   does not render on iOS (web engine only). The native input starts afresh on an explicit
-  `fixtureEpoch`, not a first-character guess.
+  `fixtureEpoch`, not a first-character guess. During an iOS stream the module attaches directly
+  to the text view's pan recognizer and content offset: a drag or deceleration owns the viewport,
+  React Native's caret scroll is corrected without ending the gesture, and reaching the bottom
+  resumes tail-follow. The observer and gesture target exist only while streaming.
 
 ### Buffer model
 - **ID:** `buffer.model`
@@ -1252,32 +1271,50 @@ dialogue.
   `agents.model_ref` and max-token configuration plus `loom_trees.default_model_agent_id` through
   `UpdateTreeModelSettingsUseCase`
 - **Status:** restricted (developer preview, off unless `EXPO_PUBLIC_BUFFER_PREVIEW=1`)
+- **Checked:** 2026-11-30T18:16Z
 - **Notes:** Missing checkpoint evidence is a normal empty list, not an error. A load failure shows
   its message under the provider card, and Refresh Models retries; no connected provider links to Settings → Connections. A tap selects directly and returns
   to the buffer rather than opening a model detail page. Flow: `.maestro/mock/buffer-model.yaml`.
 
+### Generate in the buffer
+- **ID:** `buffer.generate`
+- **Purpose:** Freezes the flushed buffer as a literal prompt, draws one to four continuations concurrently, streams the visible one into the document, and saves every verified survivor as a sibling.
+- **Where:** Buffer screen's bottom action area, below the document and beside the existing branch/version control.
+- **Reach:** Preview build → `buffer.create` → `buffer.model` → type a prompt → choose `buffer-generate-count-value` → `buffer-generate-generate-button`; switch a saved result with its draw status or `buffer.siblings`.
+- **Requires:** The buffer preview switch and an eligible base model selected for the tree.
+- **Selector:** working — `buffer-generate-controls`, `buffer-generate-generate`, `buffer-generate-count-decrease`, `buffer-generate-count-value`, `buffer-generate-count-increase`, `buffer-generate-generate-button`, `buffer-generate-stop-all`, `buffer-generate-disabled-reason`, slots `buffer-generate-slot-<slot>`, `buffer-generate-slot-status-<slot>`, `buffer-generate-slot-error-toggle-<slot>`, `buffer-generate-slot-error-detail-<slot>`
+- **Code:** `src/interface/components/buffer/BufferGenerationControls.tsx`, `src/interface/components/buffer/generate-after-stop-guard.ts`, `src/interface/components/buffer/buffer-control-layout.ts`, `src/interface/components/buffer/useBufferGeneration.ts`, `src/interface/components/buffer/useBufferGenerationEligibility.ts`, `src/interface/components/buffer/buffer-generation-state.ts`, `src/interface/components/buffer/BufferScreen.tsx`, `src/interface/components/chat/parallel/ContinuationGenerateControl.tsx`, `src/interface/components/chat/parallel/useContinuationCount.ts`, `src/interface/components/chat/parallel/useBufferedSlotText.ts`, `src/interface/components/chat/parallel/parallel-slots-state.ts`, `src/interface/components/chat/parallel/slot-card-state.ts`, `src/interface/components/chat/parallel/describe-slot-failure.ts`, `src/application/use-cases/GenerateBufferContinuationsUseCase.ts`, `src/application/services/buffer/buffer-graph.ts`, `src/application/services/dialogue-continuation/run-continuation-slots.ts`, `src/infrastructure/persistence/watermelon/repositories/WatermelonBufferGenerationRepository.ts`
+- **Backend:** `POST /v1/completions` for LM Studio or the OpenRouter legacy text route, one concurrent request per slot; verified nodes, edges, raw responses and the lowest surviving primary path/cursor selection are settled through `IBufferMutationRepository` in WatermelonDB. Display deltas write nothing.
+- **Status:** restricted (developer preview, off unless `EXPO_PUBLIC_BUFFER_PREVIEW=1`)
+- **Checked:** 2026-11-30T19:11Z
+- **Notes:** Slot zero stays visible and becomes Branch 1 even when other slots persist first; if it fails, the lowest saved survivor replaces only its suffix. A user-stopped slot keeps its partial text and reads "stopped", using the dialogue rail's wording rather than failure copy. Stop, navigation and unmount invalidate late display callbacks. For 1000 ms from the Stop press and from Generate appearing, the buffer ignores Generate presses so a late Stop tap cannot begin another draw; the guard lives above the controls and survives their remount, while chat's shared control has no such guard. The Android page applies sequence-keyed generation patches outside undo/history and preserves selection; iOS appends an extra model-coloured child without feeding it through the edit reducer. Flow: `.maestro/mock/buffer-loop.yaml` captures the streamed and settled text instead of assuming mock request arrival order, then switches away and back.
+
 ### Branch control
 - **ID:** `buffer.siblings`
 - **Purpose:** Switches between alternative endings at the buffer's branch point: previous and
-  next, a mono "Branch 1 of 2" label, a swipe on the label, and increment/decrement for
-  screen readers. Switching replaces the ending and keeps the shared opening.
+  next, including verified survivors of a generated draw in their saved slot order; switching
+  replaces the ending, keeps the shared opening, and persists the path, cursor and selection
+  together.
 - **Where:** Buffer screen, a floating pill centered in the band under the document (never full
-  width, a gap above the keyboard or bottom safe area). On a real document it shows at the passage
+  width, a gap above the keyboard or bottom safe area). Its row remains reserved while a draw is
+  streaming, so settlement reveals the pill without moving the document or generation controls.
+  On a real document it shows at the passage
   holding the caret: the branches there when that position has more than one child family. The
   preview sample's two endings show it too.
 - **Reach:** Preview build → `buffer.create` → `buffer-load-sample` → `buffer-branch-next`.
 - **Requires:** The buffer preview switch; a buffer with siblings (the sample).
-- **Selector:** working — `buffer-branch-control`, `buffer-branch-dots`, `buffer-branch-prev`, `buffer-branch-next`, `buffer-branch-value` (the label text)
-- **Code:** `src/interface/components/buffer/BufferSiblingControl.tsx`, `src/interface/components/buffer/branch-dots.ts`, `src/interface/components/buffer/BufferChoicePill.tsx`, `src/interface/components/buffer/buffer-choice-pill.ts`, `src/application/services/buffer/buffer-choices.ts`, `src/interface/components/buffer/BufferScreen.tsx`, `src/interface/components/buffer/buffer-preview-document.ts`, `src/interface/components/buffer/composition-barrier.ts`
-- **Backend:** WatermelonDB for a real document (`describeBufferChoices` lists the sibling families; tapping one calls `switchTo` with its `branch` action, which commits the typing and switches in one command); fixture siblings in memory for the sample
+- **Selector:** working — `buffer-choice-row` (reserved even without a visible pill), `buffer-branch-control`, `buffer-branch-dots`, `buffer-branch-prev`, `buffer-branch-next`, `buffer-branch-value` (the label text)
+- **Code:** `src/interface/components/buffer/BufferSiblingControl.tsx`, `src/interface/components/buffer/branch-dots.ts`, `src/interface/components/buffer/BufferChoicePill.tsx`, `src/interface/components/buffer/buffer-choice-pill.ts`, `src/interface/components/buffer/BufferGenerationControls.tsx`, `src/interface/components/buffer/buffer-control-layout.ts`, `src/interface/components/buffer/useBufferGeneration.ts`, `src/application/services/buffer/buffer-graph.ts`, `src/application/services/buffer/buffer-choices.ts`, `src/interface/components/buffer/BufferScreen.tsx`, `src/interface/components/buffer/buffer-preview-document.ts`, `src/interface/components/buffer/composition-barrier.ts`
+- **Backend:** WatermelonDB for a real document (`indexBufferGraph` orders only siblings from the same draw by `metadata.buffer.slot`, preserving existing order across draws, edits and other siblings; `describeBufferChoices` exposes that order, and tapping one calls `switchTo` with its `branch` action, which commits typing and atomically rewrites path, cursor and selection); fixture siblings in memory for the sample
 - **Status:** restricted (developer preview, off unless `EXPO_PUBLIC_BUFFER_PREVIEW=1`)
-- **Checked:** 2026-11-27
+- **Checked:** 2026-11-30T18:16Z
 - **Notes:** Accessibility: one adjustable element, label "Branch", value "Branch 1 of 2", hint "Swipe up or down to switch to another ending of this text" (the chevrons are not separate stops).
   Look (mockup `03-branches-pill`): a 36 pt pill in the raised dark fill with a soft
   shadow, gold chevrons (grey when there is no previous or next), a JetBrains Mono "Branch 1 of 3"
   label and one dot per sibling, the current one green, at most 7 dots (a window that follows
   the current sibling). Pressing it while an IME composition is active waits for the composition to end (see `buffer.editor`). The control is one adjustable accessibility element; its prev/next
-  buttons are hidden from accessibility. Every value is in `tokens/buffer.ts`.
+  buttons are hidden from accessibility. Generated siblings become available only after verified
+  settlement; a switch invalidates any late stream display callbacks. Every value is in `tokens/buffer.ts`.
 
 ### Version control
 - **ID:** `buffer.versions`
@@ -1341,14 +1378,15 @@ dialogue.
 - **ID:** `node.provenance`
 - **Purpose:** For a model node, re-verifies the hash chain against the stored raw API
   response and shows Verified or the failure reason, plus chain details (parent count, raw
-  response id and hash, expected hash on a mismatch).
+  response id and hash, expected hash on a mismatch). Buffer nodes verify against their
+  immutable creation parent even after later versions become equivalent edge sources.
 - **Where:** The PROVENANCE block at the bottom of a node sheet.
 - **Reach:** P2 → send once → long-press the model `chat-message-row-<role>-<nodeId>` →
   "Node Info" → scroll `node-sheet-content`.
 - **Requires:** A model-authored node. The block is absent for human nodes.
 - **Selector:** working — `node-sheet-provenance`, `node-sheet-provenance-status`
-- **Code:** `src/application/services/provenance/verify-model-node-provenance.ts`, `src/application/services/content-hash-service.ts`, `src/interface/components/chat/node-sheet/useNodeSheetData.ts`, `src/interface/components/chat/node-sheet/provenance-status-label.ts`
-- **Backend:** WatermelonDB `raw_api_responses`, `nodes` via `WatermelonRawApiResponseRepository` and `WatermelonNodeRepository`
+- **Code:** `src/application/services/provenance/verify-model-node-provenance.ts`, `src/application/services/buffer/buffer-provenance-parents.ts`, `src/application/services/content-hash-service.ts`, `src/interface/components/chat/node-sheet/useNodeSheetData.ts`, `src/interface/components/chat/node-sheet/provenance-status-label.ts`
+- **Backend:** WatermelonDB `raw_api_responses`, `nodes`, `edges` and `edge_sources` via `WatermelonRawApiResponseRepository`, `WatermelonNodeRepository` and `WatermelonBufferGenerationRepository`; dialogue rows without buffer creation metadata retain their existing all-parent verification
 - **Status:** live
 - **Notes:** "Provenance as it stands": hash-chain verification only. There is no RFC 3161
   timestamping (cut).

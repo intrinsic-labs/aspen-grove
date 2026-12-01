@@ -12,6 +12,8 @@ export interface BufferCompositionNative {
   ): { remove(): void };
   /** Commits the marked text and ends the composition; resolves whether one was open. */
   endComposition(): Promise<boolean>;
+  /** Enables offset correction while an ephemeral model suffix is growing. */
+  setStreamingTail(active: boolean): Promise<void>;
 }
 
 /** Null on Android, in Jest and in a build without the module. */

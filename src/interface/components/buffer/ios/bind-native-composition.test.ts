@@ -19,6 +19,7 @@ const fakeNative = (wasComposing = true) => {
     },
     currentText: async () => null,
     endComposition,
+    setStreamingTail: async () => {},
   };
   return { native, emit: (composing: boolean) => listener({ composing }), remove, endComposition };
 };

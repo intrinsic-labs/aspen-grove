@@ -13,8 +13,10 @@ import { PROVIDER_LABELS } from '../models/provider-options';
 import { SettingsScreenScaffold } from '../settings/SettingsScreenScaffold';
 import { FormCheckRow } from '../settings/agents/editor/FormCheckRow';
 import { useBufferModel } from './useBufferModel';
+import { isBufferPreviewEnabled } from './buffer-preview-flag';
+import { AppScreen } from '@/interface/ui/value-objects';
 
-const BufferModelScreen = () => {
+const BufferModelContent = () => {
   const { treeId } = useLocalSearchParams<{ treeId?: string }>();
   const router = useRouter();
   const model = useBufferModel(treeId as ULID | undefined);
@@ -103,6 +105,13 @@ const BufferModelScreen = () => {
     />
   );
 };
+
+const BufferModelScreen = () =>
+  isBufferPreviewEnabled() ? (
+    <BufferModelContent />
+  ) : (
+    <AppScreen testID="buffer-model-unavailable">{null}</AppScreen>
+  );
 
 export default BufferModelScreen;
 
