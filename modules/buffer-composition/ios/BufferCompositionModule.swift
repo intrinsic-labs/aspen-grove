@@ -157,10 +157,35 @@ public class BufferCompositionModule: Module {
         self.detachTailObservation()
         return
       }
-      guard self.readerIsMoving(view), !self.restoringReaderOffset else { return }
+      guard !self.restoringReaderOffset else { return }
+      guard self.readerIsMoving(view) else {
+        self.holdReaderOffset(in: view)
+        return
+      }
       self.followingTail = false
       self.preservedOffsetY = view.contentOffset.y
       self.settleTailDecision(after: view)
+    }
+  }
+
+  /// An offset change while the reader is still, streaming and not following,
+  /// is React Native's caret scroll after a token (it posts no notification, so
+  /// `refresh` never sees it). Put the reader's offset back.
+  private func holdReaderOffset(in view: UITextView) {
+    guard !followingTail, abs(view.contentOffset.y - preservedOffsetY) > 0.5 else { return }
+    restoringReaderOffset = true
+    DispatchQueue.main.async { [weak self, weak view] in
+      guard let self, let view, self.streamingTail, self.observedTextView === view else {
+        return
+      }
+      let top = -view.adjustedContentInset.top
+      let bottom = max(
+        top,
+        view.contentSize.height - view.bounds.height + view.adjustedContentInset.bottom
+      )
+      let y = min(max(self.preservedOffsetY, top), bottom)
+      view.setContentOffset(CGPoint(x: view.contentOffset.x, y: y), animated: false)
+      self.restoringReaderOffset = false
     }
   }
 
