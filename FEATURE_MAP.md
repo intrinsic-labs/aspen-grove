@@ -1183,7 +1183,8 @@ dialogue.
   draw, only the visible slot is projected as a model-coloured suffix; it is not a draft or
   database write, and verified settlement adopts that same slot's saved passage without changing
   the prose the writer was watching. On iOS, a drag or text selection stops tail-follow during
-  streaming; scrolling back to the bottom resumes it.
+  streaming and the native module holds the reader's offset against React Native's per-token caret scroll
+  (a `contentOffset` observer puts it back); scrolling back to the bottom resumes it.
 - **Where:** Route `tree/[treeId]` for a buffer-mode tree (`TreeModeScreen`), under the
   transparent header titled with the tree's title. A natively scrolling multiline input fills
   the screen; a band under it, above the keyboard and safe area, holds the floating branch pill
@@ -1286,7 +1287,7 @@ dialogue.
 - **Backend:** `POST /v1/completions` for LM Studio or the OpenRouter legacy text route, one concurrent request per slot; verified nodes, edges, raw responses and the lowest surviving primary path/cursor selection are settled through `IBufferMutationRepository` in WatermelonDB. Display deltas write nothing.
 - **Status:** restricted (developer preview, off unless `EXPO_PUBLIC_BUFFER_PREVIEW=1`)
 - **Checked:** 2026-11-30T19:11Z
-- **Notes:** Slot zero stays visible and becomes Branch 1 even when other slots persist first; if it fails, the lowest saved survivor replaces only its suffix. A user-stopped slot keeps its partial text and reads "stopped", using the dialogue rail's wording rather than failure copy. Stop, navigation and unmount invalidate late display callbacks. For 600 ms from the Stop press and from Generate appearing, the buffer ignores Generate presses so a late Stop tap cannot begin another draw; the guard lives above the controls and survives their remount, while chat's shared control has no such guard. The Android page applies sequence-keyed generation patches outside undo/history and preserves selection; iOS appends an extra model-coloured child without feeding it through the edit reducer. Flow: `.maestro/mock/buffer-loop.yaml` captures the streamed and settled text instead of assuming mock request arrival order, then switches away and back.
+- **Notes:** Slot zero stays visible and becomes Branch 1 even when other slots persist first; if it fails, the lowest saved survivor replaces only its suffix. A user-stopped slot keeps its partial text and reads "stopped", using the dialogue rail's wording rather than failure copy. Stop, navigation and unmount invalidate late display callbacks. For 1000 ms from the Stop press and from Generate appearing, the buffer ignores Generate presses so a late Stop tap cannot begin another draw; the guard lives above the controls and survives their remount, while chat's shared control has no such guard. The Android page applies sequence-keyed generation patches outside undo/history and preserves selection; iOS appends an extra model-coloured child without feeding it through the edit reducer. Flow: `.maestro/mock/buffer-loop.yaml` captures the streamed and settled text instead of assuming mock request arrival order, then switches away and back.
 
 ### Branch control
 - **ID:** `buffer.siblings`
