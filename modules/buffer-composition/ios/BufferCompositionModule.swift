@@ -76,7 +76,6 @@ public class BufferCompositionModule: Module {
     let names: [Notification.Name] = [
       UITextView.textDidBeginEditingNotification,
       UITextView.textDidChangeNotification,
-      UITextView.textDidChangeSelectionNotification,
       UITextView.textDidEndEditingNotification,
     ]
     observers = names.map { name in
