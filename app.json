@@ -36,6 +36,9 @@
       [
         "expo-build-properties",
         {
+          "android": {
+            "usesCleartextTraffic": true
+          },
           "ios": {
             "enableSceneSupport": true,
             "extraPods": [

@@ -1,7 +1,7 @@
 ---
 feature-map: 1
 root: .
-revision: aacac934a3e5f3a8700be23f1093138d75368b11
+revision: 10a513c7e6f2a7b086b52d0c212e94324a0f57e8
 reconciled: 2026-11-10
 ---
 # Aspen Grove feature map
@@ -1314,7 +1314,8 @@ dialogue.
   label and one dot per sibling, the current one green, at most 7 dots (a window that follows
   the current sibling). Pressing it while an IME composition is active waits for the composition to end (see `buffer.editor`). The control is one adjustable accessibility element; its prev/next
   buttons are hidden from accessibility. Generated siblings become available only after verified
-  settlement; a switch invalidates any late stream display callbacks. Every value is in `tokens/buffer.ts`.
+  settlement; the pill is greyed out and ignores taps, swipes and accessibility actions from
+  Generate until the draw settles. Every value is in `tokens/buffer.ts`.
 
 ### Version control
 - **ID:** `buffer.versions`
@@ -1326,7 +1327,7 @@ dialogue.
 - **Code:** `src/interface/components/buffer/BufferSiblingControl.tsx`, `src/interface/components/buffer/BufferChoicePill.tsx`, `src/interface/components/buffer/buffer-choice-pill.ts`, `src/application/services/buffer/buffer-choices.ts`, `src/application/use-cases/SwitchBufferPathUseCase.ts`, `src/interface/components/buffer/buffer-document-session.ts`
 - **Backend:** WatermelonDB: `describeBufferChoices` lists the versions of the family the previous node reaches, oldest first; a switch is one `version` action through `SwitchBufferPathUseCase`, which rewrites the path, cursor and selections together
 - **Status:** restricted (developer preview, off unless `EXPO_PUBLIC_BUFFER_PREVIEW=1`)
-- **Notes:** The same control as `buffer.siblings`, with accessibility label "Version". When a position has both branches and versions, the branches show and its versions are not offered (an open design question).
+- **Notes:** The same control as `buffer.siblings`, with accessibility label "Version", and disabled during a draw like it. When a position has both branches and versions, the branches show and its versions are not offered (an open design question).
 
 ## Node sheet
 
