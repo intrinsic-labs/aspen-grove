@@ -48,3 +48,6 @@ yarn-error.*
 
 # generated perf-test trees and reply cache (scripts/seed-perf-tree)
 /scripts/seed-perf-tree/out/
+
+# Python bytecode from scripts/
+__pycache__/

@@ -13,6 +13,7 @@ type BufferSiblingControlProps = {
   readonly label: string;
   /** What the control switches between; names its selectors. */
   readonly kind?: 'branch' | 'version';
+  readonly disabled?: boolean;
   readonly onSelect: (index: number) => void;
 };
 
@@ -29,11 +30,12 @@ export const BufferSiblingControl = ({
   count,
   label,
   kind = 'branch',
+  disabled = false,
   onSelect,
 }: BufferSiblingControlProps) => {
   const prefix = `buffer-${kind}`;
-  const canPrevious = index > 0;
-  const canNext = index < count - 1;
+  const canPrevious = !disabled && index > 0;
+  const canNext = !disabled && index < count - 1;
   const previous = () => canPrevious && onSelect(index - 1);
   const next = () => canNext && onSelect(index + 1);
 
@@ -41,16 +43,16 @@ export const BufferSiblingControl = ({
     () =>
       PanResponder.create({
         onMoveShouldSetPanResponder: (_, { dx, dy }) =>
-          Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy),
+          !disabled && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy),
         onPanResponderRelease: (_, { dx }) => {
-          if (dx <= -control.swipeDistance && index < count - 1) {
+          if (dx <= -control.swipeDistance && canNext) {
             onSelect(index + 1);
-          } else if (dx >= control.swipeDistance && index > 0) {
+          } else if (dx >= control.swipeDistance && canPrevious) {
             onSelect(index - 1);
           }
         },
       }),
-    [count, index, onSelect]
+    [canNext, canPrevious, disabled, index, onSelect]
   );
 
   return (
@@ -58,6 +60,7 @@ export const BufferSiblingControl = ({
       testID={`${prefix}-control`}
       accessible
       accessibilityRole="adjustable"
+      accessibilityState={{ disabled }}
       accessibilityLabel={kind === 'branch' ? 'Branch' : 'Version'}
       accessibilityValue={{ text: label }}
       accessibilityHint={

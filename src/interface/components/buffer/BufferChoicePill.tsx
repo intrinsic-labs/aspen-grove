@@ -5,12 +5,15 @@ import { BufferSiblingControl } from './BufferSiblingControl';
 
 type BufferChoicePillProps = {
   readonly choice: PillChoice;
+  /** A draw is running: it owns the document's end until it settles. */
+  readonly disabled?: boolean;
   readonly onSwitch: (action: BufferSwitchAction) => void;
 };
 
 /** The pill for a real position's branches or versions; each step is that entry's own action. */
 export const BufferChoicePill = ({
   choice,
+  disabled,
   onSwitch,
 }: BufferChoicePillProps) => {
   const { kind, set, label } = choice;
@@ -27,6 +30,7 @@ export const BufferChoicePill = ({
       index={set.active}
       count={set.entries.length}
       label={label}
+      disabled={disabled}
       onSelect={select}
     />
   );

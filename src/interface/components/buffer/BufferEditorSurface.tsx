@@ -6,6 +6,7 @@ import type { CompositionControl } from './composition-barrier';
 import type { Replacement } from '@application/services/buffer/apply-replacement';
 import type { AuthorshipRun } from '@application/services/buffer/authorship-runs';
 import type { BufferSelection } from './derive-replacement';
+import type { GenerationPatch } from './android/buffer-web-editor-props';
 
 /** Which editor draws the document. `web` exists on Android only. */
 export type BufferEngine = 'native' | 'web';
@@ -37,6 +38,10 @@ type BufferEditorSurfaceProps = {
   readonly onSelection: (selection: BufferSelection) => void;
   /** What the web editor applies from the page; stable across renders. */
   readonly sink: WebEditorSink;
+  readonly generationPatch?: GenerationPatch;
+  readonly generationRunning?: boolean;
+  /** Counts draws that ended; the web editor takes the document again. */
+  readonly generationSettlement?: number;
 };
 
 const PLACEHOLDER = 'Start writing';
@@ -60,6 +65,9 @@ export const BufferEditorSurface = ({
   onReplace,
   onSelection,
   sink,
+  generationPatch,
+  generationRunning = false,
+  generationSettlement,
 }: BufferEditorSurfaceProps) =>
   hasWebEngine && engine === 'web' ? (
     <BufferWebEditor
@@ -75,6 +83,8 @@ export const BufferEditorSurface = ({
       topGap={topGap}
       placeholder={PLACEHOLDER}
       sink={sink}
+      generationPatch={generationPatch}
+      generationSettlement={generationSettlement}
     />
   ) : (
     <BufferTextInput
@@ -91,5 +101,7 @@ export const BufferEditorSurface = ({
       placeholder={PLACEHOLDER}
       onReplace={onReplace}
       onSelectionChange={onSelection}
+      streamSuffix={generationPatch?.text}
+      streaming={generationRunning}
     />
   );

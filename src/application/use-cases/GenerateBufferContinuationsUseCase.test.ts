@@ -190,6 +190,32 @@ test('double tap shares one operation and starts one draw', async () => {
   expect(nodes.filter((node) => node.metadata.buffer?.drawId)).toHaveLength(1);
 });
 
+test('a different draft is refused while a draw runs, never reported as saved', async () => {
+  const gate = deferred();
+  const f = await bufferGenerationFixture([
+    { text: 'result', wait: gate.promise },
+  ]);
+  const input = {
+    treeId: f.treeId,
+    pathId: f.pathId,
+    ownerAgentId: f.ownerAgentId,
+    count: 1,
+    maxTokens: 10,
+  };
+  const later = await f.draft('typed later');
+  const prompt = await f.draft('prompt');
+  const running = f.generate.execute({ ...input, draft: prompt });
+  await expect(f.generate.execute({ ...input, draft: later })).rejects.toThrow(
+    'still finishing'
+  );
+  // The same id over newer typing is a different draft too.
+  await expect(
+    f.generate.execute({ ...input, draft: { ...prompt, workingTail: 'more' } })
+  ).rejects.toThrow('still finishing');
+  gate.resolve();
+  await running;
+});
+
 test('stream deltas write no nodes before settlement', async () => {
   const gate = deferred();
   const f = await bufferGenerationFixture([
@@ -245,7 +271,7 @@ test('cancellation after a delta saves the literal partial', async () => {
   );
 });
 
-test('slot order survives out-of-order completion', async () => {
+test("a draw's siblings are offered in slot order when slots persist out of order", async () => {
   const gates = [deferred(), deferred(), deferred()];
   const f = await bufferGenerationFixture(
     gates.map((gate, slot) => ({ text: `slot-${slot}`, wait: gate.promise }))
@@ -264,13 +290,66 @@ test('slot order survives out-of-order completion', async () => {
   gates[0].resolve();
   const result = await running;
   expect(result.slots.map((slot) => slot.slot)).toEqual([0, 1, 2]);
-  const nodes = await f.nodeRepo.findByLoomTreeId(f.treeId, true);
+  const opened = await f.open.execute({ treeId: f.treeId });
+  const siblingIds = opened.choices
+    .at(-1)
+    ?.branches.entries.map((entry) => entry.nodeId);
+  const siblings = await Promise.all(
+    (siblingIds ?? []).map((nodeId) => f.nodeRepo.findById(nodeId, true))
+  );
+  expect(siblings.map((node) => node?.metadata.buffer?.slot)).toEqual([
+    0, 1, 2,
+  ]);
+});
+
+test('the settled document shows the slot that was streaming', async () => {
+  const gates = [deferred(), deferred(), deferred()];
+  const f = await bufferGenerationFixture(
+    gates.map((gate, slot) => ({ text: `slot-${slot}`, wait: gate.promise }))
+  );
+  let streaming = '';
+  const running = f.generate.execute({
+    treeId: f.treeId,
+    pathId: f.pathId,
+    ownerAgentId: f.ownerAgentId,
+    draft: await f.draft('prompt'),
+    count: 3,
+    maxTokens: 10,
+    onSlotEvent: (event) => {
+      if (event.type === 'delta' && event.slot === 0) streaming = event.content;
+    },
+  });
+  await nextTurn();
+  gates[2].resolve();
+  gates[1].resolve();
+  gates[0].resolve();
+  await running;
+  const opened = await f.open.execute({ treeId: f.treeId });
+  const settled = opened.passages.at(-1);
+  expect(settled?.text).toBe(streaming);
   expect(
-    nodes
-      .filter((node) => node.metadata.buffer?.drawId)
-      .map((node) => node.metadata.buffer?.slot)
-      .sort()
-  ).toEqual([0, 1, 2]);
+    (await f.nodeRepo.findById(settled!.nodeId, true))?.metadata.buffer?.slot
+  ).toBe(0);
+  expect(opened.choices.at(-1)?.branches.active).toBe(0);
+});
+
+test("the tree's token cap reaches each of three requests", async () => {
+  const f = await bufferGenerationFixture([
+    { text: 'one' },
+    { text: 'two' },
+    { text: 'three' },
+  ]);
+  await f.generate.execute({
+    treeId: f.treeId,
+    pathId: f.pathId,
+    ownerAgentId: f.ownerAgentId,
+    draft: await f.draft('prompt'),
+    count: 3,
+    maxTokens: 37,
+  });
+  expect(f.provider.requests.map((request) => request.maxTokens)).toEqual([
+    37, 37, 37,
+  ]);
 });
 
 test("stale navigation cannot steal the path's focus", async () => {

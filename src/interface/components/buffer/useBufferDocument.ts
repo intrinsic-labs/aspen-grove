@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { BufferSwitchAction } from '@application/services/buffer/buffer-draft';
+import type { BufferDraft } from '@application/services/buffer/buffer-draft';
 import type { BufferPositionChoices } from '@application/services/buffer/buffer-choices';
 import type { OpenedBufferDocument } from '@application/use-cases/OpenBufferDocumentUseCase';
 import type { LoomTree } from '@domain/entities';
@@ -15,7 +16,7 @@ import {
   previewFromPassages,
   rebaseTyping,
 } from './buffer-passages-document';
-import { emptyPreview } from './buffer-preview-document';
+import { emptyPreview, releaseHold } from './buffer-preview-document';
 import type { BufferSelection } from './derive-replacement';
 import type {
   CompositionBarrier,
@@ -81,6 +82,10 @@ export const useBufferDocument = (
   );
   const [status, setStatus] = useState<BufferDocumentStatus>('loading');
   const [commandRunning, setCommandRunning] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  // Counts draws that ended, however they ended: the web editor keeps its
+  // document through a draw, so this is when it takes the host's again.
+  const [settlement, setSettlement] = useState(0);
   const [reload, setReload] = useState(0);
   const [epoch, setEpoch] = useState(0);
   const [choices, setChoices] = useState<readonly BufferPositionChoices[]>([]);
@@ -94,7 +99,8 @@ export const useBufferDocument = (
     (
       opened: OpenedBufferDocument,
       rebaseOn?: typeof doc,
-      switchedPosition?: number
+      switchedPosition?: number,
+      preserveEditor = false
     ) => {
       const snapshot = rebaseOn;
       const reloaded = previewFromPassages(opened.passages);
@@ -104,7 +110,7 @@ export const useBufferDocument = (
         current.index.document !== snapshot.index.document;
       barrier.reset();
       setDoc(snapshot ? rebaseTyping(reloaded, snapshot, current) : reloaded);
-      if (!typedSince) setEpoch((value) => value + 1);
+      if (!typedSince && !preserveEditor) setEpoch((value) => value + 1);
       setChoices(opened.choices);
       const command = snapshot !== undefined || switchedPosition !== undefined;
       const switchedRange =
@@ -112,7 +118,7 @@ export const useBufferDocument = (
           ? undefined
           : reloaded.index.ranges[switchedPosition];
       let kept = caretOnReload(caretRef.current, reloaded, switchedPosition);
-      if (webEditor) {
+      if (webEditor && !preserveEditor) {
         kept = command ? (switchedRange?.start ?? kept ?? 0) : undefined;
       }
       if (!typedSince) setLoadCaret(kept);
@@ -163,7 +169,9 @@ export const useBufferDocument = (
         document: ReturnType<typeof latest>['index']['document']
       ) => Promise<BufferCommandResult>,
       keepsText: boolean,
-      switchedPosition?: number
+      switchedPosition?: number,
+      preserveEditor = false,
+      onSettled?: () => void
     ): Promise<boolean> => {
       if (inflight.current) return inflight.current;
       if (!enabled || status !== 'ready' || recovery)
@@ -194,12 +202,15 @@ export const useBufferDocument = (
             show(
               result.opened,
               keepsText ? snapshot : undefined,
-              switchedPosition
+              switchedPosition,
+              preserveEditor
             );
             setCommitError(null);
           }
           return true;
         } finally {
+          // In one batch with the document above, so no frame shows neither.
+          onSettled?.();
           busy.current = false;
           lifecycle.schedule();
         }
@@ -228,6 +239,29 @@ export const useBufferDocument = (
         action.position
       ),
     [run, session]
+  );
+  const generate = useCallback(
+    (
+      execute: (draft: BufferDraft, baseLength: number) => Promise<unknown>,
+      onSettled?: () => void
+    ): Promise<boolean> => {
+      // Another command is running: joining it would drop this draw's cleanup.
+      if (inflight.current) return Promise.resolve(false);
+      setGenerating(true);
+      return run(
+        (document) => session.generate(document, execute),
+        false,
+        undefined,
+        true,
+        () => {
+          onSettled?.();
+          // The page forgets which passage the caret leaned on; so must this.
+          setDoc(releaseHold);
+          setSettlement((value) => value + 1);
+        }
+      ).finally(() => setGenerating(false));
+    },
+    [run, session, setDoc]
   );
   /** Typing on screen that is not yet a saved version. */
   const document = doc.index.document;
@@ -272,6 +306,11 @@ export const useBufferDocument = (
     /** What the pill can offer at the passage holding the caret. */
     choices: choices[position] ?? choices[choices.length - 1],
     commit,
+    generate,
+    /** From Generate until the document shows what the draw saved. */
+    generating,
+    settlement,
+    pathId: session.opened?.pathId,
     dirty,
     switchTo,
     /** A failed open or save, as one line for the screen. */
