@@ -48,6 +48,9 @@ version is `expo.version` in [app.json](../app.json): bump it there for a new re
   Revisit it if the app ever adds its own encryption.
 - **Local network:** `NSLocalNetworkUsageDescription` explains LM Studio. Debug builds also
   get Expo Dev Launcher's string, which is removed in Release, so set it in app.json.
+  LM Studio serves plain HTTP, which Android refuses in release builds unless the manifest
+  allows it: `expo-build-properties` sets `usesCleartextTraffic`, and
+  [a test](../config/local-network-http.test.ts) keeps it there. Hosted providers use HTTPS.
 
 ## Credentials
 
