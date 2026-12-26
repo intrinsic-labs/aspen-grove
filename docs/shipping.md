@@ -137,10 +137,12 @@ scripts/eas-ios-release.sh   # builds the production profile, then submits it, w
 ```
 
 `scripts/eas-ios-release.sh --submit-latest` re-submits the latest build if the upload
-step failed. Processing takes a few minutes before the build shows in TestFlight. Before
+step failed. It takes whatever store build is newest, so if another has started since, submit
+the one you mean by id: `npx eas-cli@27.11.0 submit -p ios --profile production --id <build id>`. Processing takes a few minutes before the build shows in TestFlight. Before
 you call it shipped, install it from TestFlight and walk the Beta 1 loop once. Check that
 LM Studio on the LAN still connects, since only Release builds use the app's own
 local-network prompt.
 
-When the provisioning profile expires (12 months) or the certificate is revoked, run
-`--first-run` again, or set the `ASC_*` key variables so eas-cli can repair them.
+When the provisioning profile expires (12 months), run `--first-run` again, or set the
+`ASC_*` key variables so eas-cli can repair it. A revoked distribution certificate always
+needs `--first-run`: without prompts eas-cli keeps using the old one.
