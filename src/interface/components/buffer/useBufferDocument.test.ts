@@ -216,3 +216,44 @@ test('Android tap selects the first version pill and switching keeps it there', 
     await unmount();
   }
 });
+
+test.each(['fails', 'succeeds'])(
+  'a draw that %s settles the editor once, with the typing intact',
+  async (outcome) => {
+    const { result, f, unmount } = await mountCommand(async () => {});
+    try {
+      await act(() =>
+        result.current.onReplace({ start: 0, end: 0, inserted: 'keep me' })
+      );
+      const { epoch } = result.current;
+      const settled = jest.fn();
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      let drawing!: Promise<boolean>;
+      await act(() => {
+        drawing = result.current.generate(async (draft) => {
+          await gate;
+          if (outcome === 'fails') throw new Error('model unreachable');
+          await f.commit.execute({ treeId: f.treeId, pathId: f.pathId, draft });
+        }, settled);
+      });
+      expect(result.current.generating).toBe(true);
+      expect(result.current.settlement).toBe(0);
+      await act(async () => {
+        release();
+        expect(await drawing).toBe(outcome === 'succeeds');
+      });
+      expect(settled).toHaveBeenCalledTimes(1);
+      expect(result.current.settlement).toBe(1);
+      expect(result.current.generating).toBe(false);
+      expect(result.current.readOnly).toBe(false);
+      expect(result.current.epoch).toBe(epoch);
+      expect(result.current.doc.index.length).toBe('keep me'.length);
+      expect(result.current.dirty).toBe(outcome === 'fails');
+    } finally {
+      await unmount();
+    }
+  }
+);

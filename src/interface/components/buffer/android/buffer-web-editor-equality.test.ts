@@ -36,6 +36,7 @@ test('equal presentation values do not re-render the editor', () => {
 });
 
 test.each([
+  { generationSettlement: 1 },
   { headerHeight: 81 },
   { topGap: 17 },
   { placeholder: 'Continue writing' },

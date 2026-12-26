@@ -1,7 +1,7 @@
 ---
 feature-map: 1
 root: .
-revision: 274ad996c55341b95cacbd9a6f5adb2b1312ff3e
+revision: aacac934a3e5f3a8700be23f1093138d75368b11
 reconciled: 2026-11-10
 ---
 # Aspen Grove feature map
@@ -1287,7 +1287,7 @@ dialogue.
 - **Backend:** `POST /v1/completions` for LM Studio or the OpenRouter legacy text route, one concurrent request per slot; verified nodes, edges, raw responses and the lowest surviving primary path/cursor selection are settled through `IBufferMutationRepository` in WatermelonDB. Display deltas write nothing.
 - **Status:** restricted (developer preview, off unless `EXPO_PUBLIC_BUFFER_PREVIEW=1`)
 - **Checked:** 2026-11-30T19:11Z
-- **Notes:** Slot zero stays visible and becomes Branch 1 even when other slots persist first; if it fails, the lowest saved survivor replaces only its suffix. A user-stopped slot keeps its partial text and reads "stopped", using the dialogue rail's wording rather than failure copy. Stop, navigation and unmount invalidate late display callbacks. For 1000 ms from the Stop press and from Generate appearing, the buffer ignores Generate presses so a late Stop tap cannot begin another draw; the guard lives above the controls and survives their remount, while chat's shared control has no such guard. The Android page applies sequence-keyed generation patches outside undo/history and preserves selection; iOS appends an extra model-coloured child without feeding it through the edit reducer. Flow: `.maestro/mock/buffer-loop.yaml` captures the streamed and settled text instead of assuming mock request arrival order, then switches away and back.
+- **Notes:** Slot zero stays visible and becomes Branch 1 even when other slots persist first; if it fails, the lowest saved survivor replaces only its suffix. A user-stopped slot keeps its partial text and reads "stopped", using the dialogue rail's wording rather than failure copy. Stop freezes the shown text and drops later deltas, but the draw still settles: the saved partial then becomes the document and its status chip can select it. Navigation and unmount drop every late callback. A draw that fails before the typing is saved leaves the text and its recovery draft in place. The branch and version pill is disabled from Generate until the draw settles. For 1000 ms from the Stop press and from Generate appearing, the buffer ignores Generate presses so a late Stop tap cannot begin another draw; the guard lives above the controls and survives their remount, while chat's shared control has no such guard. The Android page applies sequence-keyed generation patches outside undo/history and preserves selection; when any draw ends, `generationCommit` hands it the host's whole document (text, model ranges, owner ends) before it unlocks; iOS appends an extra model-coloured child without feeding it through the edit reducer (known gap: the caret can move while it streams). Flow: `.maestro/mock/buffer-loop.yaml` captures the streamed and settled text instead of assuming mock request arrival order, then switches away and back.
 
 ### Branch control
 - **ID:** `buffer.siblings`

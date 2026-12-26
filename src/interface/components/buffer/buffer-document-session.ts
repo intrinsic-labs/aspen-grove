@@ -56,6 +56,23 @@ const messageOf = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
 /**
+ * Whether a draw that threw had already saved the typing. Its commit names
+ * the path's head; once the draw itself lands the head names the draw, and
+ * the typing shows as the draft's reserved versions. With nothing typed there
+ * is nothing to lose, so any move of the path is worth showing.
+ */
+const typingLanded = (
+  probe: OpenedBufferDocument,
+  opened: OpenedBufferDocument,
+  draft: BufferDraft
+): boolean =>
+  probe.headOperationId === draft.operationId ||
+  draft.nodeIds.some((id) => probe.graph.nodesById.has(id)) ||
+  (draft.edits.length === 0 &&
+    draft.workingTail === '' &&
+    probe.revision !== opened.revision);
+
+/**
  * One open buffer tree and the draft behind it. It is plain TypeScript so the
  * hooks stay thin: it opens the stored path, replays what an earlier session
  * left, keeps the typing as a reserved draft, and saves it through the 4b
@@ -167,19 +184,7 @@ export class BufferDocumentSession {
         await execute(draft, indexDocument(document).length);
         return await this.settled();
       } catch (error) {
-        try {
-          const probe = await this.deps.open.execute({
-            treeId: this.deps.treeId,
-          });
-          if (probe.revision !== opened.revision) {
-            this.current = probe;
-            await this.discardReserved(probe).catch(() => undefined);
-            return { kind: 'done', opened: probe };
-          }
-        } catch {
-          // The generation error below remains the useful one.
-        }
-        return { kind: 'failed', message: messageOf(error) };
+        return this.failed(error, draft, typingLanded);
       }
     });
   }
@@ -267,13 +272,15 @@ export class BufferDocumentSession {
    */
   private async failed(
     error: unknown,
-    draft: BufferDraft | null
+    draft: BufferDraft | null,
+    landed: typeof typingLanded = (probe, _opened, sent) =>
+      probe.headOperationId === sent.operationId
   ): Promise<BufferCommandResult> {
     try {
       const probe = await this.deps.open.execute({
         treeId: this.deps.treeId,
       });
-      if (draft && probe.headOperationId === draft.operationId) {
+      if (draft && this.current && landed(probe, this.current, draft)) {
         this.current = probe;
         // The command landed. Keep the reservation if cleanup needs another save.
         await this.discardReserved(probe).catch(() => undefined);

@@ -20,7 +20,10 @@ import { useBufferGenerationEligibility } from './useBufferGenerationEligibility
 type ActiveRun = {
   readonly id: number;
   readonly abort: AbortController;
-  acceptEvents: boolean;
+  /** Stop was asked for: text freezes, but outcomes and the result still count. */
+  stopped: boolean;
+  /** The screen or path went away: nothing from this run may reach state. */
+  disposed: boolean;
 };
 
 export const useBufferGeneration = (treeId: ULID, pathId: ULID | undefined) => {
@@ -71,9 +74,9 @@ export const useBufferGeneration = (treeId: ULID, pathId: ULID | undefined) => {
 
   const onSlotEvent = useCallback(
     (run: ActiveRun, event: ContinuationSlotEvent) => {
-      if (runRef.current !== run || !run.acceptEvents) return;
+      if (runRef.current !== run || run.disposed) return;
       if (event.type === 'delta') {
-        setText(event.slot, event.content);
+        if (!run.stopped) setText(event.slot, event.content);
         return;
       }
       flushNow();
@@ -82,23 +85,29 @@ export const useBufferGeneration = (treeId: ULID, pathId: ULID | undefined) => {
     [flushNow, setText]
   );
 
+  /**
+   * Runs one draw. It rejects when the draw did not run to a result, so the
+   * document session never mistakes a failure for a saved draw.
+   */
   const generate = useCallback(
     async (
       draft: BufferDraft,
       baseLength: number
-    ): Promise<GenerateBufferContinuationsResult | null> => {
-      if (
-        !pathId ||
-        draft.pathId !== pathId ||
-        !eligibility ||
-        runRef.current
-      ) {
-        return null;
+    ): Promise<GenerateBufferContinuationsResult> => {
+      if (!eligibility) {
+        throw new Error('Choose a base model before generating.');
+      }
+      if (!pathId || draft.pathId !== pathId) {
+        throw new Error('This buffer changed. Try again.');
+      }
+      if (runRef.current) {
+        throw new Error('The last draw is still finishing. Try again.');
       }
       const run: ActiveRun = {
         id: ++nextRunId.current,
         abort: new AbortController(),
-        acceptEvents: true,
+        stopped: false,
+        disposed: false,
       };
       runRef.current = run;
       discard();
@@ -135,7 +144,7 @@ export const useBufferGeneration = (treeId: ULID, pathId: ULID | undefined) => {
                 })
               ),
           });
-        if (runRef.current === run && run.acceptEvents) {
+        if (runRef.current === run && !run.disposed) {
           flushNow();
           dispatch({ type: 'finished' });
           const primary = primaryBufferSlot(result.slots.map(toSlotView));
@@ -159,7 +168,7 @@ export const useBufferGeneration = (treeId: ULID, pathId: ULID | undefined) => {
         }
         return result;
       } catch (error) {
-        if (runRef.current === run && run.acceptEvents) {
+        if (runRef.current === run && !run.disposed) {
           discard();
           dispatch({
             type: 'failed',
@@ -169,7 +178,7 @@ export const useBufferGeneration = (treeId: ULID, pathId: ULID | undefined) => {
           activeSlotRef.current = null;
           setProjection(undefined);
         }
-        return null;
+        throw error;
       } finally {
         if (runRef.current === run) runRef.current = null;
       }
@@ -186,25 +195,20 @@ export const useBufferGeneration = (treeId: ULID, pathId: ULID | undefined) => {
     ]
   );
 
+  /**
+   * Asks the draw to end. What streamed so far stays on screen until the
+   * partial text is saved and the document reloads with it.
+   */
   const stop = useCallback(() => {
     const run = runRef.current;
-    if (!run) return;
-    run.acceptEvents = false;
-    run.abort.abort();
-    discard();
-    for (const slot of state.slots) {
-      if (slot.status === 'streaming' || slot.status === 'stopping') {
-        dispatch({
-          type: 'outcome',
-          outcome: { type: 'cancelled', slot: slot.slot },
-        });
-      }
+    if (!run || run.stopped) return;
+    flushNow();
+    run.stopped = true;
+    for (const { slot } of state.slots) {
+      dispatch({ type: 'stopRequested', slot });
     }
-    dispatch({ type: 'finished' });
-    setActiveSlot(null);
-    activeSlotRef.current = null;
-    setProjection(undefined);
-  }, [discard, state.slots]);
+    run.abort.abort();
+  }, [flushNow, state.slots]);
 
   const selectSlot = useCallback(
     (slot: number): boolean => {
@@ -222,7 +226,7 @@ export const useBufferGeneration = (treeId: ULID, pathId: ULID | undefined) => {
     () => () => {
       const run = runRef.current;
       if (run) {
-        run.acceptEvents = false;
+        run.disposed = true;
         run.abort.abort();
       }
       discard();

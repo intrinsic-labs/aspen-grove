@@ -60,6 +60,11 @@ export type BufferWebEditorProps = {
   readonly placeholder?: string;
   readonly sink: WebEditorSink;
   readonly generationPatch?: GenerationPatch;
+  /**
+   * Counts draws that ended, saved or not. The page is then given the
+   * document as it stands, since a patch only ever described its end.
+   */
+  readonly generationSettlement?: number;
 };
 
 export type GenerationPatch = {

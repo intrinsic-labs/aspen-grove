@@ -91,9 +91,12 @@ export type GenerationPatchMessage = {
   readonly baseLength: number;
   readonly text: string;
 };
+/** A draw ended: the whole document as the host holds it, saved or not. */
 export type GenerationCommitMessage = {
   readonly type: 'generationCommit';
   readonly epoch: number;
+  readonly text: string;
+  readonly modelRanges: readonly ModelRange[];
   readonly ends: readonly number[];
 };
 export type SettledMessage = {

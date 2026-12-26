@@ -76,20 +76,32 @@ const assertInput = (count: number, maxTokens: number): void => {
 export class GenerateBufferContinuationsUseCase {
   private readonly activeByTree = new Map<
     ULID,
-    Promise<GenerateBufferContinuationsResult>
+    {
+      readonly operationId: ULID;
+      readonly result: Promise<GenerateBufferContinuationsResult>;
+    }
   >();
 
   constructor(private readonly deps: GenerateBufferContinuationsDependencies) {}
 
-  execute(
+  /**
+   * One draw per tree. Repeating the same draft joins the draw in progress; a
+   * different draft is refused, because joining would report its typing as
+   * saved when the running draw never saw it.
+   */
+  async execute(
     input: GenerateBufferContinuationsInput
   ): Promise<GenerateBufferContinuationsResult> {
+    const { operationId } = input.draft;
     const active = this.activeByTree.get(input.treeId);
-    if (active) return active;
+    if (active) {
+      if (active.operationId === operationId) return active.result;
+      throw new Error('The last draw is still finishing. Try again.');
+    }
     const operation = this.run(input);
-    this.activeByTree.set(input.treeId, operation);
+    this.activeByTree.set(input.treeId, { operationId, result: operation });
     return operation.finally(() => {
-      if (this.activeByTree.get(input.treeId) === operation) {
+      if (this.activeByTree.get(input.treeId)?.result === operation) {
         this.activeByTree.delete(input.treeId);
       }
     });

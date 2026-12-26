@@ -1,5 +1,8 @@
 import { Annotation, EditorState, Transaction } from '@codemirror/state';
-import type { GenerationPatchMessage } from '../../src/interface/components/buffer/android/web-editor-protocol';
+import type {
+  GenerationCommitMessage,
+  GenerationPatchMessage,
+} from '../../src/interface/components/buffer/android/web-editor-protocol';
 import { breaksField, setBreaks } from './line-separators';
 import { modelRangesField, setModelRanges } from './model-ranges';
 import { splitSeparators, toPageOffset, type Break } from './separators';
@@ -71,4 +74,45 @@ export const generationTransaction = (
       end,
     },
   };
+};
+
+/**
+ * The page's document made equal to the host's when a draw ends. Only what
+ * differs is replaced, so the selection stays put wherever the text did, and
+ * it is neither an undo step nor reported back as typing.
+ */
+export const generationSettlement = (
+  state: EditorState,
+  message: GenerationCommitMessage
+): Transaction => {
+  const { text, breaks } = splitSeparators(message.text);
+  const current = state.doc.toString();
+  const shorter = Math.min(current.length, text.length);
+  let from = 0;
+  while (from < shorter && current[from] === text[from]) from += 1;
+  let kept = 0;
+  while (
+    kept < shorter - from &&
+    current[current.length - 1 - kept] === text[text.length - 1 - kept]
+  ) {
+    kept += 1;
+  }
+  const to = current.length - kept;
+  const insert = text.slice(from, text.length - kept);
+  return state.update({
+    ...(to > from || insert ? { changes: { from, to, insert } } : {}),
+    effects: [
+      setBreaks.of(breaks),
+      setModelRanges.of(
+        message.modelRanges.map(
+          ([start, end]) =>
+            [toPageOffset(breaks, start), toPageOffset(breaks, end)] as const
+        )
+      ),
+    ],
+    annotations: [
+      Transaction.addToHistory.of(false),
+      generationUpdate.of(true),
+    ],
+  });
 };

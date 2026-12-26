@@ -82,6 +82,10 @@ export const useBufferDocument = (
   );
   const [status, setStatus] = useState<BufferDocumentStatus>('loading');
   const [commandRunning, setCommandRunning] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  // Counts draws that ended, however they ended: the web editor keeps its
+  // document through a draw, so this is when it takes the host's again.
+  const [settlement, setSettlement] = useState(0);
   const [reload, setReload] = useState(0);
   const [epoch, setEpoch] = useState(0);
   const [choices, setChoices] = useState<readonly BufferPositionChoices[]>([]);
@@ -166,7 +170,8 @@ export const useBufferDocument = (
       ) => Promise<BufferCommandResult>,
       keepsText: boolean,
       switchedPosition?: number,
-      preserveEditor = false
+      preserveEditor = false,
+      onSettled?: () => void
     ): Promise<boolean> => {
       if (inflight.current) return inflight.current;
       if (!enabled || status !== 'ready' || recovery)
@@ -204,6 +209,8 @@ export const useBufferDocument = (
           }
           return true;
         } finally {
+          // In one batch with the document above, so no frame shows neither.
+          onSettled?.();
           busy.current = false;
           lifecycle.schedule();
         }
@@ -237,18 +244,22 @@ export const useBufferDocument = (
     (
       execute: (draft: BufferDraft, baseLength: number) => Promise<unknown>,
       onSettled?: () => void
-    ) =>
-      run(
-        async (document) => {
-          const result = await session.generate(document, execute);
-          if (result.kind === 'done') onSettled?.();
-          return result;
-        },
+    ): Promise<boolean> => {
+      // Another command is running: joining it would drop this draw's cleanup.
+      if (inflight.current) return Promise.resolve(false);
+      setGenerating(true);
+      return run(
+        (document) => session.generate(document, execute),
         false,
         undefined,
-        true
-      ),
-    [latest, run, session]
+        true,
+        () => {
+          onSettled?.();
+          setSettlement((value) => value + 1);
+        }
+      ).finally(() => setGenerating(false));
+    },
+    [run, session]
   );
   /** Typing on screen that is not yet a saved version. */
   const document = doc.index.document;
@@ -294,6 +305,9 @@ export const useBufferDocument = (
     choices: choices[position] ?? choices[choices.length - 1],
     commit,
     generate,
+    /** From Generate until the document shows what the draw saved. */
+    generating,
+    settlement,
     pathId: session.opened?.pathId,
     dirty,
     switchTo,

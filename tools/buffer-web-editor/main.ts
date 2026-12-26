@@ -27,6 +27,7 @@ import {
 import { settleComposition } from './settle-composition';
 import { applyStyle } from './theme';
 import {
+  generationSettlement,
   generationTransaction,
   generationUpdate,
   type AppliedGeneration,
@@ -285,6 +286,15 @@ const applyGeneration = (
   }
 };
 
+const settleGeneration = (
+  editor: EditorView,
+  message: Extract<HostMessage, { type: 'generationCommit' }>
+) => {
+  const { scrollTop } = editor.scrollDOM;
+  editor.dispatch(generationSettlement(editor.state, message));
+  editor.scrollDOM.scrollTop = scrollTop;
+};
+
 const receive = (message: HostMessage): void => {
   if (message.type === 'load') {
     load(message);
@@ -295,6 +305,7 @@ const receive = (message: HostMessage): void => {
   } else if (message.type === 'generationPatch') {
     applyGeneration(view, message);
   } else if (message.type === 'generationCommit') {
+    settleGeneration(view, message);
     layout = { ends: message.ends };
     appliedGeneration = undefined;
   } else if (message.type === 'readOnly') {

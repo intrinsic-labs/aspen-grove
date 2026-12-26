@@ -130,7 +130,14 @@ export const BufferScreen = ({ tree }: BufferScreenProps) => {
   );
   const generation = useBufferGeneration(tree.id, real.pathId);
   const generateAfterStop = useGenerateAfterStopGuard(generation.running);
-  useBufferLeaveGuard({ dirty: real.dirty, commit: real.commit });
+  // Leaving mid-draw ends the draw rather than waiting for the model.
+  const { stop } = generation;
+  const { commit } = real;
+  const saveToLeave = useCallback(() => {
+    stop();
+    return commit();
+  }, [commit, stop]);
+  useBufferLeaveGuard({ dirty: real.dirty, commit: saveToLeave });
   const previewFeed = useBufferPreview(barrier);
   const {
     doc: preview,
@@ -199,6 +206,7 @@ export const BufferScreen = ({ tree }: BufferScreenProps) => {
           sink={sink}
           generationPatch={fixture ? undefined : generation.projection}
           generationRunning={!fixture && generation.running}
+          generationSettlement={fixture ? 0 : real.settlement}
         />
         {/* The measurement receipt belongs to fixture runs, never a real document. */}
         {fixture && engine === 'web' ? (
@@ -258,8 +266,8 @@ export const BufferScreen = ({ tree }: BufferScreenProps) => {
               {choiceRow.choiceVisible && pill ? (
                 <BufferChoicePill
                   choice={pill}
+                  disabled={real.generating}
                   onSwitch={(action) => {
-                    generation.stop();
                     const slot = generation.slots.find(
                       (entry) => entry.nodeId === action.nodeId
                     )?.slot;
@@ -293,7 +301,7 @@ export const BufferScreen = ({ tree }: BufferScreenProps) => {
                 generation.stop();
               }}
               onSelectSlot={(slot) => {
-                if (!generation.selectSlot(slot)) return;
+                if (real.readOnly || !generation.selectSlot(slot)) return;
                 const nodeId = generation.slots.find(
                   (entry) => entry.slot === slot
                 )?.nodeId;

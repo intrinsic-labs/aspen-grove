@@ -190,6 +190,30 @@ test('double tap shares one operation and starts one draw', async () => {
   expect(nodes.filter((node) => node.metadata.buffer?.drawId)).toHaveLength(1);
 });
 
+test('a different draft is refused while a draw runs, never reported as saved', async () => {
+  const gate = deferred();
+  const f = await bufferGenerationFixture([
+    { text: 'result', wait: gate.promise },
+  ]);
+  const input = {
+    treeId: f.treeId,
+    pathId: f.pathId,
+    ownerAgentId: f.ownerAgentId,
+    count: 1,
+    maxTokens: 10,
+  };
+  const later = await f.draft('typed later');
+  const running = f.generate.execute({
+    ...input,
+    draft: await f.draft('prompt'),
+  });
+  await expect(f.generate.execute({ ...input, draft: later })).rejects.toThrow(
+    'still finishing'
+  );
+  gate.resolve();
+  await running;
+});
+
 test('stream deltas write no nodes before settlement', async () => {
   const gate = deferred();
   const f = await bufferGenerationFixture([

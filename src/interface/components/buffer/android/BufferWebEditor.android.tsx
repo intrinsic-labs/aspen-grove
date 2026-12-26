@@ -52,10 +52,11 @@ const Editor = ({
   placeholder = '',
   sink,
   generationPatch,
+  generationSettlement,
 }: BufferWebEditorProps) => {
   const webView = useRef<WebView>(null);
   const ready = useRef(false);
-  const previousGeneration = useRef(generationPatch);
+  const seenSettlement = useRef(generationSettlement);
   const latest = useRef({ epoch, text, runs, ends, readOnly, caret, generationPatch });
   latest.current = { epoch, text, runs, ends, readOnly, caret, generationPatch };
   const currentStyle = webEditorStyle(
@@ -115,17 +116,30 @@ const Editor = ({
   }, [composition, send, settle]);
 
   useEffect(() => {
-    if (ready.current) send({ type: 'readOnly', epoch, readOnly });
-  }, [epoch, readOnly, send]);
-
-  useEffect(() => {
     if (ready.current && generationPatch) {
       send({ type: 'generationPatch', epoch, ...generationPatch });
-    } else if (ready.current && previousGeneration.current) {
-      send({ type: 'generationCommit', epoch, ends });
     }
-    previousGeneration.current = generationPatch;
-  }, [ends, epoch, generationPatch, send]);
+  }, [epoch, generationPatch, send]);
+
+  // Declared before the lock below: the page must hold the settled document
+  // before it accepts typing again.
+  useEffect(() => {
+    if (seenSettlement.current === generationSettlement) return;
+    seenSettlement.current = generationSettlement;
+    if (!ready.current) return;
+    const document = latest.current;
+    send({
+      type: 'generationCommit',
+      epoch: document.epoch,
+      text: document.text,
+      modelRanges: modelRangesOf(document.runs),
+      ends: document.ends,
+    });
+  }, [generationSettlement, send]);
+
+  useEffect(() => {
+    if (ready.current) send({ type: 'readOnly', epoch, readOnly });
+  }, [epoch, readOnly, send]);
 
   const onMessage = useCallback(
     (event: WebViewMessageEvent) => {

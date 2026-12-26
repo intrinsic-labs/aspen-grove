@@ -131,7 +131,7 @@ test('failed draw leaves prose writable', async () => {
   }
 });
 
-test('cancelled text has no interruption marker and Stop drops late callbacks', async () => {
+test('Stop keeps the streamed text, drops late deltas and offers the saved partial', async () => {
   let listener!: ContinuationSlotListener;
   let finish!: (value: unknown) => void;
   const execute = jest.fn((input) => {
@@ -148,17 +148,40 @@ test('cancelled text has no interruption marker and Stop drops late callbacks', 
     await act(() => {
       running = hook.result.current.generate(draft, 6);
     });
+    await act(() =>
+      listener({ type: 'delta', slot: 0, delta: ' part', content: ' part' })
+    );
     await act(() => hook.result.current.stop());
     await act(() =>
-      listener({ type: 'delta', slot: 0, delta: ' late', content: ' late' })
+      listener({
+        type: 'delta',
+        slot: 0,
+        delta: ' late',
+        content: ' part late',
+      })
     );
-    expect(hook.result.current.projection).toBeUndefined();
+    expect(hook.result.current.projection?.text).toBe(' part');
+    expect(hook.result.current.running).toBe(true);
     expect(JSON.stringify(hook.result.current.slots)).not.toContain(
       'interrupted'
     );
     await act(async () => {
-      finish({ sourceNodeId: nodeId, slots: [{ type: 'cancelled', slot: 0 }] });
+      const outcome = {
+        type: 'cancelled' as const,
+        slot: 0,
+        saved: { nodeId: id('008') } as never,
+      };
+      listener(outcome);
+      finish({ sourceNodeId: nodeId, slots: [outcome] });
       await running;
+    });
+    expect(hook.result.current.running).toBe(false);
+    expect(hook.result.current.slots[0]).toMatchObject({
+      status: 'cancelled',
+      nodeId: id('008'),
+    });
+    await act(() => {
+      expect(hook.result.current.selectSlot(0)).toBe(true);
     });
   } finally {
     await hook.unmount();
@@ -214,6 +237,32 @@ test("the tree's token cap reaches generation", async () => {
     expect(execute).toHaveBeenCalledWith(
       expect.objectContaining({ count: 3, maxTokens: 77 })
     );
+  } finally {
+    await hook.unmount();
+  }
+});
+
+test('a draw that throws rejects, so its caller cannot take it for saved', async () => {
+  const execute = jest.fn(async () => {
+    throw new Error('model unreachable');
+  });
+  (useAppServices as jest.Mock).mockReturnValue(services(execute));
+  const hook = renderHook(() => useBufferGeneration(treeId, pathId), undefined);
+  try {
+    await act(async () => {});
+    await act(async () => {
+      await expect(hook.result.current.generate(draft, 6)).rejects.toThrow(
+        'model unreachable'
+      );
+    });
+    expect(hook.result.current.running).toBe(false);
+    expect(hook.result.current.projection).toBeUndefined();
+    await act(async () => {
+      await expect(
+        hook.result.current.generate({ ...draft, pathId: id('099') }, 6)
+      ).rejects.toThrow('This buffer changed');
+    });
+    expect(execute).toHaveBeenCalledTimes(1);
   } finally {
     await hook.unmount();
   }

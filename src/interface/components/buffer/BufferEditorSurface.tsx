@@ -40,6 +40,8 @@ type BufferEditorSurfaceProps = {
   readonly sink: WebEditorSink;
   readonly generationPatch?: GenerationPatch;
   readonly generationRunning?: boolean;
+  /** Counts draws that ended; the web editor takes the document again. */
+  readonly generationSettlement?: number;
 };
 
 const PLACEHOLDER = 'Start writing';
@@ -65,6 +67,7 @@ export const BufferEditorSurface = ({
   sink,
   generationPatch,
   generationRunning = false,
+  generationSettlement,
 }: BufferEditorSurfaceProps) =>
   hasWebEngine && engine === 'web' ? (
     <BufferWebEditor
@@ -81,6 +84,7 @@ export const BufferEditorSurface = ({
       placeholder={PLACEHOLDER}
       sink={sink}
       generationPatch={generationPatch}
+      generationSettlement={generationSettlement}
     />
   ) : (
     <BufferTextInput

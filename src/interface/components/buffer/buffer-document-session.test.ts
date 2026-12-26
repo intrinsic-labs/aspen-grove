@@ -225,3 +225,40 @@ test('a failed discard is retried on the next save and the undone text is not re
   expect(opened.passages.map((p) => p.text)).toEqual(['', SEA]);
   expect(discard).toHaveBeenCalledTimes(2);
 });
+
+test('a draw that fails before saving keeps the typing on screen and in the store', async () => {
+  const { f, model, session, typed } = await seeded();
+  const document = typed({}, ' Rain.');
+  // The path moved for another reason: that must not read as this draw's save.
+  await f.db.write(async () => {
+    const path = (await f.db.get('paths').find(f.pathId)) as never as {
+      update(change: (record: { updatedAt: Date }) => void): Promise<void>;
+    };
+    await path.update((record) => {
+      record.updatedAt = new Date(Date.now() + 60_000);
+    });
+  });
+  const failed = await session.generate(document, async () => {
+    throw new Error('model unreachable');
+  });
+  expect(failed).toEqual({ kind: 'failed', message: 'model unreachable' });
+  expect(await f.sequence()).toEqual([f.root, model]);
+  const stored = await f.bufferDraftStore.get(
+    f.treeId,
+    f.pathId,
+    session.opened!.sequence,
+    session.opened!.revision
+  );
+  expect(stored?.draft.workingTail).toBe(' Rain.');
+});
+
+test('a draw that fails after saving the typing reopens on what was saved', async () => {
+  const { f, session, typed } = await seeded();
+  const result = await session.generate(typed({}, ' Rain.'), async (draft) => {
+    await f.commit.execute({ treeId: f.treeId, pathId: f.pathId, draft });
+    throw new Error('model unreachable');
+  });
+  if (result.kind !== 'done') throw new Error(result.kind);
+  expect(result.opened.passages.at(-1)?.text).toBe(' Rain.');
+  expect(await f.bufferDraftStore.get(f.treeId, f.pathId, [], 0)).toBeNull();
+});

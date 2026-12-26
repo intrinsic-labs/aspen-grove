@@ -115,6 +115,8 @@ export const parseHostMessage = (raw: string): HostMessage | null => {
   if (
     message.type === 'generationCommit' &&
     isInteger(message.epoch) &&
+    typeof message.text === 'string' &&
+    isRanges(message.modelRanges) &&
     isEnds(message.ends)
   ) {
     return message as unknown as HostMessage;
