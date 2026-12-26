@@ -16,7 +16,7 @@ import {
   previewFromPassages,
   rebaseTyping,
 } from './buffer-passages-document';
-import { emptyPreview } from './buffer-preview-document';
+import { emptyPreview, releaseHold } from './buffer-preview-document';
 import type { BufferSelection } from './derive-replacement';
 import type {
   CompositionBarrier,
@@ -255,11 +255,13 @@ export const useBufferDocument = (
         true,
         () => {
           onSettled?.();
+          // The page forgets which passage the caret leaned on; so must this.
+          setDoc(releaseHold);
           setSettlement((value) => value + 1);
         }
       ).finally(() => setGenerating(false));
     },
-    [run, session]
+    [run, session, setDoc]
   );
   /** Typing on screen that is not yet a saved version. */
   const document = doc.index.document;

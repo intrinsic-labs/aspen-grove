@@ -203,13 +203,15 @@ test('a different draft is refused while a draw runs, never reported as saved', 
     maxTokens: 10,
   };
   const later = await f.draft('typed later');
-  const running = f.generate.execute({
-    ...input,
-    draft: await f.draft('prompt'),
-  });
+  const prompt = await f.draft('prompt');
+  const running = f.generate.execute({ ...input, draft: prompt });
   await expect(f.generate.execute({ ...input, draft: later })).rejects.toThrow(
     'still finishing'
   );
+  // The same id over newer typing is a different draft too.
+  await expect(
+    f.generate.execute({ ...input, draft: { ...prompt, workingTail: 'more' } })
+  ).rejects.toThrow('still finishing');
   gate.resolve();
   await running;
 });

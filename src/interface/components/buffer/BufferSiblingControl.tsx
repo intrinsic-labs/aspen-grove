@@ -43,7 +43,7 @@ export const BufferSiblingControl = ({
     () =>
       PanResponder.create({
         onMoveShouldSetPanResponder: (_, { dx, dy }) =>
-          Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy),
+          !disabled && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy),
         onPanResponderRelease: (_, { dx }) => {
           if (dx <= -control.swipeDistance && canNext) {
             onSelect(index + 1);
@@ -52,7 +52,7 @@ export const BufferSiblingControl = ({
           }
         },
       }),
-    [canNext, canPrevious, index, onSelect]
+    [canNext, canPrevious, disabled, index, onSelect]
   );
 
   return (

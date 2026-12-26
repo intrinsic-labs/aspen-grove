@@ -7,6 +7,7 @@ import {
 } from '@application/services/buffer/authorship-runs';
 import type { BufferDocument } from '@application/services/buffer/document-ranges';
 import { BufferDocumentSession } from './buffer-document-session';
+import { DrawCancelled } from './draw-cancelled';
 import { createDraftSaver } from './buffer-draft-saver';
 import { previewFromPassages } from './buffer-passages-document';
 
@@ -260,5 +261,20 @@ test('a draw that fails after saving the typing reopens on what was saved', asyn
   });
   if (result.kind !== 'done') throw new Error(result.kind);
   expect(result.opened.passages.at(-1)?.text).toBe(' Rain.');
+  expect(await f.bufferDraftStore.get(f.treeId, f.pathId, [], 0)).toBeNull();
+});
+
+test('a draw called off before it began reports no failure, and leaving can still save', async () => {
+  const { f, session, typed } = await seeded();
+  const document = typed({}, ' Rain.');
+  expect(
+    await session.generate(document, async () => {
+      throw new DrawCancelled();
+    })
+  ).toEqual({ kind: 'nothing' });
+  expect(session.isDirty(document)).toBe(true);
+  const saved = await session.commit(document);
+  if (saved.kind !== 'done') throw new Error(saved.kind);
+  expect(saved.opened.passages.at(-1)?.text).toBe(' Rain.');
   expect(await f.bufferDraftStore.get(f.treeId, f.pathId, [], 0)).toBeNull();
 });

@@ -132,11 +132,13 @@ export const BufferScreen = ({ tree }: BufferScreenProps) => {
   const generateAfterStop = useGenerateAfterStopGuard(generation.running);
   // Leaving mid-draw ends the draw rather than waiting for the model.
   const { stop } = generation;
-  const { commit } = real;
-  const saveToLeave = useCallback(() => {
+  const { commit, generating } = real;
+  const saveToLeave = useCallback(async () => {
     stop();
+    // This joins the draw, which may end without having saved the typing.
+    if (generating) await commit();
     return commit();
-  }, [commit, stop]);
+  }, [commit, generating, stop]);
   useBufferLeaveGuard({ dirty: real.dirty, commit: saveToLeave });
   const previewFeed = useBufferPreview(barrier);
   const {
@@ -288,13 +290,13 @@ export const BufferScreen = ({ tree }: BufferScreenProps) => {
               slots={generation.slots}
               activeSlot={generation.activeSlot}
               onGenerate={() =>
-                generateAfterStop.run(
-                  () =>
-                    void real.generate(
-                      generation.generate,
-                      generation.clearProjection
-                    )
-                )
+                generateAfterStop.run(() => {
+                  const draw = generation.claim();
+                  if (!draw) return;
+                  void real
+                    .generate(draw.execute, generation.clearProjection)
+                    .finally(draw.release);
+                })
               }
               onStop={() => {
                 generateAfterStop.noteStop();

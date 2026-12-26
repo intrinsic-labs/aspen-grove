@@ -2,6 +2,7 @@ import type {
   BufferDraft,
   BufferSwitchAction,
 } from '@application/services/buffer/buffer-draft';
+import { DrawCancelled } from './draw-cancelled';
 import {
   indexDocument,
   type BufferDocument,
@@ -47,7 +48,7 @@ export type BufferLoad = {
 
 export type BufferCommandResult =
   | { readonly kind: 'done'; readonly opened: OpenedBufferDocument }
-  /** A commit with nothing typed: no draft, no version. */
+  /** Nothing was written: a commit with nothing typed, or a draw called off. */
   | { readonly kind: 'nothing' }
   /** The typed text stays on screen and in the store. */
   | { readonly kind: 'failed'; readonly message: string };
@@ -184,6 +185,7 @@ export class BufferDocumentSession {
         await execute(draft, indexDocument(document).length);
         return await this.settled();
       } catch (error) {
+        if (error instanceof DrawCancelled) return { kind: 'nothing' };
         return this.failed(error, draft, typingLanded);
       }
     });

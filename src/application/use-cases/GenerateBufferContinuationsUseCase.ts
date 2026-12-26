@@ -77,7 +77,8 @@ export class GenerateBufferContinuationsUseCase {
   private readonly activeByTree = new Map<
     ULID,
     {
-      readonly operationId: ULID;
+      /** The exact draft, since an id can be reused for newer typing. */
+      readonly draft: string;
       readonly result: Promise<GenerateBufferContinuationsResult>;
     }
   >();
@@ -92,14 +93,14 @@ export class GenerateBufferContinuationsUseCase {
   async execute(
     input: GenerateBufferContinuationsInput
   ): Promise<GenerateBufferContinuationsResult> {
-    const { operationId } = input.draft;
+    const draft = JSON.stringify(input.draft);
     const active = this.activeByTree.get(input.treeId);
     if (active) {
-      if (active.operationId === operationId) return active.result;
+      if (active.draft === draft) return active.result;
       throw new Error('The last draw is still finishing. Try again.');
     }
     const operation = this.run(input);
-    this.activeByTree.set(input.treeId, { operationId, result: operation });
+    this.activeByTree.set(input.treeId, { draft, result: operation });
     return operation.finally(() => {
       if (this.activeByTree.get(input.treeId)?.result === operation) {
         this.activeByTree.delete(input.treeId);

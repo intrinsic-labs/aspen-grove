@@ -7,6 +7,7 @@ import {
   bufferSlotStatusLabel,
   primaryBufferSlot,
 } from './buffer-generation-state';
+import { DrawCancelled } from './draw-cancelled';
 import { useBufferGeneration } from './useBufferGeneration';
 
 jest.mock('@interface/composition', () => ({ useAppServices: jest.fn() }));
@@ -76,6 +77,16 @@ const services = (execute: jest.Mock) => ({
   useCases: { generateBufferContinuationsUseCase: { execute } },
 });
 
+type Hook = {
+  readonly result: { current: ReturnType<typeof useBufferGeneration> };
+};
+/** Generate as the screen presses it: claim the draw, run it, let it go. */
+const draw = async (hook: Hook, of: BufferDraft, baseLength: number) => {
+  const claimed = hook.result.current.claim();
+  if (!claimed) throw new Error('A draw is already claimed.');
+  return claimed.execute(of, baseLength).finally(claimed.release);
+};
+
 test('slow slot zero remains primary', () => {
   expect(
     primaryBufferSlot([
@@ -122,7 +133,7 @@ test('failed draw leaves prose writable', async () => {
   try {
     await act(async () => {});
     await act(async () => {
-      await hook.result.current.generate(draft, 12);
+      await draw(hook, draft, 12);
     });
     expect(hook.result.current.running).toBe(false);
     expect(hook.result.current.projection).toBeUndefined();
@@ -146,7 +157,7 @@ test('Stop keeps the streamed text, drops late deltas and offers the saved parti
     await act(async () => {});
     let running!: Promise<unknown>;
     await act(() => {
-      running = hook.result.current.generate(draft, 6);
+      running = draw(hook, draft, 6);
     });
     await act(() =>
       listener({ type: 'delta', slot: 0, delta: ' part', content: ' part' })
@@ -206,7 +217,7 @@ test('a sibling switch drops late callbacks and slots stay ordered', async () =>
     await act(async () => {});
     let running!: Promise<unknown>;
     await act(() => {
-      running = hook.result.current.generate(draft, 6);
+      running = draw(hook, draft, 6);
     });
     await hook.rerender({ path: id('099') });
     await act(() =>
@@ -232,7 +243,7 @@ test("the tree's token cap reaches generation", async () => {
   try {
     await act(async () => {});
     await act(async () => {
-      await hook.result.current.generate(draft, 6);
+      await draw(hook, draft, 6);
     });
     expect(execute).toHaveBeenCalledWith(
       expect.objectContaining({ count: 3, maxTokens: 77 })
@@ -251,15 +262,13 @@ test('a draw that throws rejects, so its caller cannot take it for saved', async
   try {
     await act(async () => {});
     await act(async () => {
-      await expect(hook.result.current.generate(draft, 6)).rejects.toThrow(
-        'model unreachable'
-      );
+      await expect(draw(hook, draft, 6)).rejects.toThrow('model unreachable');
     });
     expect(hook.result.current.running).toBe(false);
     expect(hook.result.current.projection).toBeUndefined();
     await act(async () => {
       await expect(
-        hook.result.current.generate({ ...draft, pathId: id('099') }, 6)
+        draw(hook, { ...draft, pathId: id('099') }, 6)
       ).rejects.toThrow('This buffer changed');
     });
     expect(execute).toHaveBeenCalledTimes(1);
@@ -267,3 +276,29 @@ test('a draw that throws rejects, so its caller cannot take it for saved', async
     await hook.unmount();
   }
 });
+
+test.each(['Stop', 'leaving'])(
+  '%s before the draw begins calls it off without asking the model',
+  async (how) => {
+    const execute = jest.fn();
+    (useAppServices as jest.Mock).mockReturnValue(services(execute));
+    const hook = renderHook(
+      () => useBufferGeneration(treeId, pathId),
+      undefined
+    );
+    await act(async () => {});
+    const claimed = hook.result.current.claim()!;
+    expect(hook.result.current.claim()).toBeNull();
+    if (how === 'Stop') await act(() => hook.result.current.stop());
+    else await hook.unmount();
+    await expect(claimed.execute(draft, 6)).rejects.toBeInstanceOf(
+      DrawCancelled
+    );
+    expect(execute).not.toHaveBeenCalled();
+    if (how === 'Stop') {
+      claimed.release();
+      expect(hook.result.current.claim()).not.toBeNull();
+      await hook.unmount();
+    }
+  }
+);

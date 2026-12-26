@@ -225,6 +225,7 @@ test.each(['fails', 'succeeds'])(
       await act(() =>
         result.current.onReplace({ start: 0, end: 0, inserted: 'keep me' })
       );
+      expect(result.current.doc.hold).toBeDefined();
       const { epoch } = result.current;
       const settled = jest.fn();
       let release!: () => void;
@@ -247,6 +248,7 @@ test.each(['fails', 'succeeds'])(
       });
       expect(settled).toHaveBeenCalledTimes(1);
       expect(result.current.settlement).toBe(1);
+      expect(result.current.doc.hold).toBeUndefined();
       expect(result.current.generating).toBe(false);
       expect(result.current.readOnly).toBe(false);
       expect(result.current.epoch).toBe(epoch);

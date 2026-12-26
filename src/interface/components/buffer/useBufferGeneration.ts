@@ -15,10 +15,12 @@ import { describeSlotFailure } from '../chat/parallel/describe-slot-failure';
 import { useBufferedSlotText } from '../chat/parallel/useBufferedSlotText';
 import { useContinuationCount } from '../chat/parallel/useContinuationCount';
 import { primaryBufferSlot, slotByIndex } from './buffer-generation-state';
+import { DrawCancelled } from './draw-cancelled';
 import { useBufferGenerationEligibility } from './useBufferGenerationEligibility';
 
 type ActiveRun = {
   readonly id: number;
+  readonly count: number;
   readonly abort: AbortController;
   /** Stop was asked for: text freezes, but outcomes and the result still count. */
   stopped: boolean;
@@ -86,30 +88,23 @@ export const useBufferGeneration = (treeId: ULID, pathId: ULID | undefined) => {
   );
 
   /**
-   * Runs one draw. It rejects when the draw did not run to a result, so the
-   * document session never mistakes a failure for a saved draw.
+   * Runs one claimed draw. It rejects when the draw did not run to a result,
+   * so the document session never mistakes a failure for a saved draw.
    */
-  const generate = useCallback(
+  const execute = useCallback(
     async (
+      run: ActiveRun,
       draft: BufferDraft,
       baseLength: number
     ): Promise<GenerateBufferContinuationsResult> => {
+      if (run.stopped || run.disposed) throw new DrawCancelled();
       if (!eligibility) {
         throw new Error('Choose a base model before generating.');
       }
       if (!pathId || draft.pathId !== pathId) {
         throw new Error('This buffer changed. Try again.');
       }
-      if (runRef.current) {
-        throw new Error('The last draw is still finishing. Try again.');
-      }
-      const run: ActiveRun = {
-        id: ++nextRunId.current,
-        abort: new AbortController(),
-        stopped: false,
-        disposed: false,
-      };
-      runRef.current = run;
+      const { count } = run;
       discard();
       projectionRef.current = {
         draw: run.id,
@@ -183,17 +178,32 @@ export const useBufferGeneration = (treeId: ULID, pathId: ULID | undefined) => {
         if (runRef.current === run) runRef.current = null;
       }
     },
-    [
-      count,
-      discard,
-      eligibility,
-      flushNow,
-      onSlotEvent,
-      pathId,
-      treeId,
-      useCases,
-    ]
+    [discard, eligibility, flushNow, onSlotEvent, pathId, treeId, useCases]
   );
+
+  /**
+   * Claims the next draw when Generate is pressed. The document still has to
+   * settle and store its draft before `execute` runs, and Stop, leaving and
+   * unmounting must be able to call the draw off during that wait.
+   */
+  const claim = useCallback(() => {
+    if (runRef.current) return null;
+    const run: ActiveRun = {
+      id: ++nextRunId.current,
+      count,
+      abort: new AbortController(),
+      stopped: false,
+      disposed: false,
+    };
+    runRef.current = run;
+    return {
+      execute: (draft: BufferDraft, baseLength: number) =>
+        execute(run, draft, baseLength),
+      release: () => {
+        if (runRef.current === run) runRef.current = null;
+      },
+    };
+  }, [count, execute]);
 
   /**
    * Asks the draw to end. What streamed so far stays on screen until the
@@ -204,11 +214,11 @@ export const useBufferGeneration = (treeId: ULID, pathId: ULID | undefined) => {
     if (!run || run.stopped) return;
     flushNow();
     run.stopped = true;
-    for (const { slot } of state.slots) {
+    for (let slot = 0; slot < run.count; slot += 1) {
       dispatch({ type: 'stopRequested', slot });
     }
     run.abort.abort();
-  }, [flushNow, state.slots]);
+  }, [flushNow]);
 
   const selectSlot = useCallback(
     (slot: number): boolean => {
@@ -235,7 +245,7 @@ export const useBufferGeneration = (treeId: ULID, pathId: ULID | undefined) => {
   );
 
   return {
-    generate,
+    claim,
     stop,
     running: state.phase === 'running',
     slots: state.slots,
