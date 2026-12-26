@@ -1,4 +1,4 @@
-# Store listing (TestFlight and Google Play)
+# Store listing (App Store, TestFlight and Google Play)
 
 The text and answers both stores ask for, kept here so each build ships the same thing. The privacy policy is
 [`PRIVACY.md`](../../PRIVACY.md); link its GitHub URL:
@@ -7,7 +7,9 @@ The text and answers both stores ask for, kept here so each build ships the same
 ## Name and short text
 
 - **Name:** Aspen Grove
-- **Subtitle / short description (≤ 80 characters):** A loom for getting to know language models.
+- **App Store subtitle (≤ 30 characters):** A loom for language models
+- **Google Play short description (≤ 80 characters):** A loom for getting to know language models.
+- **App Store keywords (≤ 100 characters):** `loom,LLM,AI,branching,continuations,OpenRouter,LM Studio,Claude,GPT,prompt,tree,open source`
 - **Category:** Productivity on the App Store (no "Education/Reference" fit is better); Tools on Google Play.
 - **Support URL:** `https://github.com/intrinsic-labs/aspen-grove/issues`
 - **Marketing URL:** `https://github.com/intrinsic-labs/aspen-grove`
@@ -39,6 +41,17 @@ The text and answers both stores ask for, kept here so each build ships the same
 - **Sign-in required:** No. A reviewer needs an API key to get model replies; give App Review a demo OpenRouter key with
   a small credit limit, or explain that LM Studio is the keyless path. (Asher's call: a reviewer key costs a little.)
 
+## App Review notes
+
+Paste into Notes for Review, with the demo key in place of the bracket:
+
+> Aspen Grove is a client for language models the user connects with their own key. It has no account and no server of
+> ours. To get replies, open Settings → Connections → OpenRouter, choose Edit OpenRouter API Key and paste: [demo key].
+> Then start a tree from the Home screen and send a message. Long-press a reply to draw more continuations and to branch.
+>
+> LM Studio is optional: it connects to a model server on the user's own computer over the local network, so the app
+> asks for local network access only when it's used.
+
 ## Age rating answers
 
 No violence, sexual content, gambling, drugs, horror or profanity in the app itself. **Unrestricted web access: no.**
@@ -63,4 +76,4 @@ answer that the app generates text with AI models the user chooses.
 
 Take them from the simulators with the mock provider (`scripts/mock-llm-server`) so no real key appears: Home, a tree
 with inline branches, the parallel continuation rail mid-stream, the edit-as-branch result, and Settings → Connections.
-Sizes: iPhone 6.9" (1320 × 2868) for the App Store when it's needed; any phone size for Play (at least 2, 16:9 or 9:16).
+Sizes: iPhone 6.9" (1320 × 2868) for the App Store; any phone size for Play (at least 2, 16:9 or 9:16).

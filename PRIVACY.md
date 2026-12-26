@@ -1,6 +1,6 @@
 # Aspen Grove privacy policy
 
-_Last updated: November 30, 2026_
+_Last updated: December 26, 2026_
 
 Aspen Grove is an open-source mobile loom made by Intrinsic Labs. It has no account, no server of ours and no
 analytics. This page says what happens to your data.
@@ -22,6 +22,9 @@ any system prompt you set) straight to the provider you chose:
 - **OpenRouter** (`openrouter.ai`), which routes it to the model you picked;
 - **Anthropic** (`api.anthropic.com`) or **OpenAI** (`api.openai.com`), if you connected them directly;
 - **LM Studio**, at the address you entered, usually a computer on your own network.
+
+After the first reply in a new tree, it also sends that first exchange to the same provider to get a short title. To
+stop that, turn off Auto-Title Conversations in Settings.
 
 That provider's own privacy policy covers what it does with the request. Aspen Grove also fetches each provider's
 public model list so you can choose a model.
