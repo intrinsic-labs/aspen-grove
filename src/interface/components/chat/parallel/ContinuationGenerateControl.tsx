@@ -12,6 +12,15 @@ import { loomUiTokens } from '../../../ui/value-objects/loom-ui-tokens';
 /** The `meta` text beside it is 13 pt; the symbol's frame matches it. */
 const GENERATE_ICON_SIZE = 14;
 
+export const continuationGenerateTestIds = (prefix = 'chat-continuation') => ({
+  root: `${prefix}-generate`,
+  decrease: `${prefix}-count-decrease`,
+  value: `${prefix}-count-value`,
+  increase: `${prefix}-count-increase`,
+  stop: `${prefix}-stop-all`,
+  button: `${prefix}-generate-button`,
+});
+
 export type ContinuationGenerateControlProps = {
   readonly count: number;
   readonly onChangeCount: (count: number) => void;
@@ -20,6 +29,7 @@ export type ContinuationGenerateControlProps = {
   readonly running: boolean;
   readonly onGenerate: () => void;
   readonly onStopAll: () => void;
+  readonly testIDPrefix?: string;
 };
 
 /**
@@ -35,16 +45,18 @@ export const ContinuationGenerateControl = ({
   running,
   onGenerate,
   onStopAll,
+  testIDPrefix = 'chat-continuation',
 }: ContinuationGenerateControlProps) => {
   const { colors } = useAspenGroveTheme();
   const canDecrease = !running && count > MIN_PARALLEL_CONTINUATIONS;
   const canIncrease = !running && count < MAX_PARALLEL_CONTINUATIONS;
   const hitSlop = loomUiTokens.continuationRail.stopHitSlop;
+  const testIDs = continuationGenerateTestIds(testIDPrefix);
 
   return (
-    <View testID="chat-continuation-generate" style={styles.row}>
+    <View testID={testIDs.root} style={styles.row}>
       <Pressable
-        testID="chat-continuation-count-decrease"
+        testID={testIDs.decrease}
         accessibilityLabel="Fewer continuations"
         disabled={!canDecrease}
         hitSlop={hitSlop}
@@ -57,7 +69,7 @@ export const ContinuationGenerateControl = ({
         />
       </Pressable>
       <AppText
-        testID="chat-continuation-count-value"
+        testID={testIDs.value}
         variant="meta"
         tone="secondary"
         style={styles.count}
@@ -65,7 +77,7 @@ export const ContinuationGenerateControl = ({
         {count}
       </AppText>
       <Pressable
-        testID="chat-continuation-count-increase"
+        testID={testIDs.increase}
         accessibilityLabel="More continuations"
         disabled={!canIncrease}
         hitSlop={hitSlop}
@@ -79,7 +91,7 @@ export const ContinuationGenerateControl = ({
       </Pressable>
       {running ? (
         <Pressable
-          testID="chat-continuation-stop-all"
+          testID={testIDs.stop}
           accessibilityLabel="Stop all continuations"
           hitSlop={hitSlop}
           onPress={onStopAll}
@@ -92,7 +104,7 @@ export const ContinuationGenerateControl = ({
         </Pressable>
       ) : (
         <Pressable
-          testID="chat-continuation-generate-button"
+          testID={testIDs.button}
           accessibilityLabel={`Generate ${count} continuations`}
           disabled={!canGenerate}
           hitSlop={hitSlop}

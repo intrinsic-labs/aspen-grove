@@ -2,7 +2,11 @@ import type {
   BufferDraft,
   BufferSwitchAction,
 } from '@application/services/buffer/buffer-draft';
-import type { BufferDocument } from '@application/services/buffer/document-ranges';
+import { DrawCancelled } from './draw-cancelled';
+import {
+  indexDocument,
+  type BufferDocument,
+} from '@application/services/buffer/document-ranges';
 import { draftFromDocument } from '@application/services/buffer/draft-from-document';
 import { reserveBufferDraft } from '@application/services/buffer/reserve-buffer-draft';
 import {
@@ -44,13 +48,30 @@ export type BufferLoad = {
 
 export type BufferCommandResult =
   | { readonly kind: 'done'; readonly opened: OpenedBufferDocument }
-  /** A commit with nothing typed: no draft, no version. */
+  /** Nothing was written: a commit with nothing typed, or a draw called off. */
   | { readonly kind: 'nothing' }
   /** The typed text stays on screen and in the store. */
   | { readonly kind: 'failed'; readonly message: string };
 
 const messageOf = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
+
+/**
+ * Whether a draw that threw had already saved the typing. Its commit names
+ * the path's head; once the draw itself lands the head names the draw, and
+ * the typing shows as the draft's reserved versions. With nothing typed there
+ * is nothing to lose, so any move of the path is worth showing.
+ */
+const typingLanded = (
+  probe: OpenedBufferDocument,
+  opened: OpenedBufferDocument,
+  draft: BufferDraft
+): boolean =>
+  probe.headOperationId === draft.operationId ||
+  draft.nodeIds.some((id) => probe.graph.nodesById.has(id)) ||
+  (draft.edits.length === 0 &&
+    draft.workingTail === '' &&
+    probe.revision !== opened.revision);
 
 /**
  * One open buffer tree and the draft behind it. It is plain TypeScript so the
@@ -138,6 +159,38 @@ export class BufferDocumentSession {
     return this.enqueue(() => this.command(document, action));
   }
 
+  /**
+   * Reserves the exact flushed draft, lets the generation use case commit and
+   * extend it, then reopens the path. The callback owns inference; this session
+   * only keeps it serialized with saves and switches.
+   */
+  generate(
+    document: BufferDocument,
+    execute: (draft: BufferDraft, baseLength: number) => Promise<unknown>
+  ): Promise<BufferCommandResult> {
+    return this.enqueue(async () => {
+      const opened = this.current;
+      if (!opened || this.recovering) {
+        return {
+          kind: 'failed',
+          message: 'Unsaved text needs attention first',
+        };
+      }
+      let draft: BufferDraft | null = null;
+      try {
+        draft = await this.prepare(opened, document, undefined, true);
+        if (!draft) throw new Error('Could not snapshot this buffer.');
+        await this.deps.drafts.put(draft);
+        this.reserved = draft;
+        await execute(draft, indexDocument(document).length);
+        return await this.settled();
+      } catch (error) {
+        if (error instanceof DrawCancelled) return { kind: 'nothing' };
+        return this.failed(error, draft, typingLanded);
+      }
+    });
+  }
+
   /** The user gave up the recovery draft: clear it and resume saving. */
   dismissRecovery(): Promise<void> {
     return this.enqueue(async () => {
@@ -162,10 +215,11 @@ export class BufferDocumentSession {
   private prepare(
     opened: OpenedBufferDocument,
     document: BufferDocument,
-    action?: BufferSwitchAction
+    action?: BufferSwitchAction,
+    keepEmpty = false
   ): Promise<BufferDraft | null> {
     const text = draftFromDocument(opened, document, {
-      keepEmpty: action !== undefined,
+      keepEmpty: keepEmpty || action !== undefined,
     });
     if (!text) return Promise.resolve(null);
     return reserveBufferDraft(opened.graph, opened.path, text, {
@@ -220,13 +274,15 @@ export class BufferDocumentSession {
    */
   private async failed(
     error: unknown,
-    draft: BufferDraft | null
+    draft: BufferDraft | null,
+    landed: typeof typingLanded = (probe, _opened, sent) =>
+      probe.headOperationId === sent.operationId
   ): Promise<BufferCommandResult> {
     try {
       const probe = await this.deps.open.execute({
         treeId: this.deps.treeId,
       });
-      if (draft && probe.headOperationId === draft.operationId) {
+      if (draft && this.current && landed(probe, this.current, draft)) {
         this.current = probe;
         // The command landed. Keep the reservation if cleanup needs another save.
         await this.discardReserved(probe).catch(() => undefined);
