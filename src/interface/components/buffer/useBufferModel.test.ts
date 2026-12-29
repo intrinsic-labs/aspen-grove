@@ -5,7 +5,6 @@ import { act, renderHook } from '@interface/test-support/render-hook';
 import {
   bufferModelTokenCap,
   DEFAULT_BUFFER_MAX_TOKENS,
-  eligibleOpenRouterOptions,
 } from './buffer-model-options';
 import { connectedBufferModelProviders } from './buffer-model-providers';
 import { useBufferModel } from './useBufferModel';
@@ -88,7 +87,8 @@ const mockServices = {
   },
   adapters: {
     credentialStore: {
-      getProviderApiKey: async () => mockOpenRouterKey,
+      getProviderApiKey: async (provider: string) =>
+        provider === 'openrouter' ? mockOpenRouterKey : null,
     },
     openRouterCatalog: { getModels: mockOpenRouterFetch },
     providerRegistry: {
@@ -106,30 +106,19 @@ jest.mock('@interface/composition', () => ({
 
 const flush = () =>
   act(async () => {
-    await Promise.resolve();
-    await Promise.resolve();
+    for (let turn = 0; turn < 10; turn += 1) await Promise.resolve();
   });
 
 describe('buffer model policy', () => {
-  it('no direct Anthropic or OpenAI provider is offered', () => {
+  it('offers every connected provider, in Settings order', () => {
     expect(
       connectedBufferModelProviders({
-        hasOpenRouterKey: true,
+        keyed: { openai: true, openrouter: true, anthropic: true },
         lmStudioEndpoint: 'http://localhost:1234',
       })
-    ).toEqual(['openrouter', 'lmstudio']);
-  });
-
-  it('empty eligible list is empty, not an error', () => {
+    ).toEqual(['openrouter', 'anthropic', 'openai', 'lmstudio']);
     expect(
-      eligibleOpenRouterOptions([
-        {
-          id: 'openai/gpt-4o',
-          displayName: 'OpenAI: GPT-4o',
-          outputModalities: ['text'],
-          endpoints: ['/api/v1/completions'],
-        },
-      ])
+      connectedBufferModelProviders({ keyed: {}, lmStudioEndpoint: ' ' })
     ).toEqual([]);
   });
 
@@ -187,6 +176,26 @@ describe('useBufferModel', () => {
         modelRef: 'lmstudio:mock-base',
         maxTokens: 100,
         useMaxTokens: true,
+      }),
+    });
+    await hook.unmount();
+  });
+
+  it('uses a chat model, and a typed id the provider does not list', async () => {
+    mockLmFetch.mockResolvedValue([
+      { ...mockLmModel, id: 'chat-model', publisher: 'someone' },
+    ]);
+    const hook = renderHook((id: ULID) => useBufferModel(id), treeId);
+    await flush();
+    expect(hook.result.current.options.map((option) => option.id)).toEqual([
+      'chat-model',
+    ]);
+    await act(() => hook.result.current.select('newer-model'));
+    expect(mockExecute).toHaveBeenCalledWith({
+      treeId,
+      changes: expect.objectContaining({
+        modelRef: 'lmstudio:newer-model',
+        modelName: 'newer-model',
       }),
     });
     await hook.unmount();

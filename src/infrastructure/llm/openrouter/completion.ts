@@ -9,6 +9,7 @@ import {
   toCompletionText,
   toFinishReason,
   toOpenRouterMessages,
+  toOpenRouterReasoning,
   toTokenUsage,
 } from './helpers';
 import { toAbortedRequestError } from '../shared/interruption';
@@ -32,6 +33,7 @@ export const requestOpenRouterCompletion = async (input: {
       temperature: request.temperature,
       max_tokens: request.maxTokens,
       stop: request.stopSequences,
+      reasoning: toOpenRouterReasoning(request.reasoning),
       stream: false,
     };
 

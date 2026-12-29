@@ -18,6 +18,7 @@ import {
   toFinishReason,
   toJsonString,
   toOpenRouterMessages,
+  toOpenRouterReasoning,
   toTokenUsage,
 } from './helpers';
 import type { OpenRouterConfig, OpenRouterStreamingPayload } from './types';
@@ -50,7 +51,9 @@ export const streamOpenRouterCompletion = async function* (input: {
   // A finish reason or `[DONE]`: without one, the body was cut short.
   let sawTerminalEvent = false;
 
-  const createRawResponse = async (): Promise<NonNullable<StreamChunk['rawResponse']>> => {
+  const createRawResponse = async (): Promise<
+    NonNullable<StreamChunk['rawResponse']>
+  > => {
     const responseBody = rawBodyChunks.join('');
     const responseTimestamp = new Date();
     const latencyMs = responseTimestamp.getTime() - requestTimestamp.getTime();
@@ -77,6 +80,7 @@ export const streamOpenRouterCompletion = async function* (input: {
       temperature: request.temperature,
       max_tokens: request.maxTokens,
       stop: request.stopSequences,
+      reasoning: toOpenRouterReasoning(request.reasoning),
       stream: true,
       stream_options: {
         include_usage: true,

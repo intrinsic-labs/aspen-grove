@@ -114,6 +114,13 @@ const RootLayout = () => {
                     name="tree/[treeId]/buffer-model"
                     options={settingsScreenOptions(colors.primary, 'Model')}
                   />
+                  <Stack.Screen
+                    name="tree/[treeId]/buffer-prompt"
+                    options={settingsScreenOptions(
+                      colors.primary,
+                      'Base Mode Prompt'
+                    )}
+                  />
                   {/* The tree's Model Settings and its pages, pushed as
                       Latent Spaces pushes them (ToolbarMenu.swift:34-38). */}
                   <Stack.Screen

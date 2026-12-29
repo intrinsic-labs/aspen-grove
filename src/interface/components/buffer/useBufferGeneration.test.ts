@@ -56,23 +56,7 @@ const services = (execute: jest.Mock) => ({
     },
   },
   adapters: {
-    openRouterCatalog: { getModels: async () => [] },
-    providerRegistry: {
-      getLMStudioAdapter: () => ({
-        fetchModels: async () => [
-          {
-            id: 'mock-base',
-            publisher: 'mock',
-            connectionEndpoint: 'http://localhost:1235',
-            displayName: 'Writing fixture (base)',
-            type: 'llm',
-            state: 'loaded',
-            maxContextLength: 4096,
-            sizeBytes: 1,
-          },
-        ],
-      }),
-    },
+    credentialStore: { getProviderApiKey: async () => null },
   },
   useCases: { generateBufferContinuationsUseCase: { execute } },
 });

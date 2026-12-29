@@ -8,6 +8,7 @@ import type {
 import type { BufferGenerationIntent } from '@application/repositories/core/IBufferMutationRepository';
 import {
   DEFAULT_MAX_CONTEXT_TOKENS,
+  estimateTokens,
   resolveAgentMaxContextTokens,
 } from '@application/services/context';
 import {
@@ -22,6 +23,7 @@ import {
 } from '@application/services/llm';
 import type { BufferDraft } from './buffer-draft';
 import { assembleBufferContext } from './assemble-buffer-context';
+import { BaseModeProvider, baseModePrompt, thinkingPolicy } from './base-mode';
 import { indexBufferGraph } from './buffer-graph';
 import { bufferContinuationParents } from './buffer-provenance-parents';
 import type { Agent, Node, RoutableProvider } from '@domain/entities';
@@ -49,7 +51,8 @@ export type PrepareBufferGenerationDependencies = {
   >;
   readonly providerRegistry: IProviderRegistry;
   readonly modelOutputLimits: IModelOutputLimits;
-  readonly findBaseModel: (
+  /** The provider's own entry for a model, or null when it lists none. */
+  readonly findCatalogModel: (
     provider: RoutableProvider,
     modelIdentifier: string
   ) => Promise<BaseModelCatalogEntry | null>;
@@ -109,7 +112,7 @@ export const prepareBufferGeneration = async (
     throw new Error('Missing buffer path.');
   }
   if (!tree.defaultModelAgentId) {
-    throw new Error('Choose a base model before generating.');
+    throw new Error('Choose a model before generating.');
   }
   const agent = await deps.agentRepository.findById(tree.defaultModelAgentId);
   if (!agent || agent.type !== 'model' || !agent.modelRef) {
@@ -124,10 +127,16 @@ export const prepareBufferGeneration = async (
     { endpoint: connection.endpoint, appName: connection.appName }
   );
   if (!initialized) throw new Error('Failed to initialize LLM provider.');
-  const catalogEntry = await deps.findBaseModel(provider, identifier);
-  if (!catalogEntry || !isEligibleBaseModel(provider, catalogEntry)) {
-    throw new Error('The selected model is not an eligible base model.');
-  }
+  const catalogEntry = await deps.findCatalogModel(provider, identifier);
+  // A real base model gets the document alone. Any other model gets it in
+  // base mode, under the tree's prompt.
+  const chat =
+    catalogEntry && isEligibleBaseModel(provider, catalogEntry)
+      ? null
+      : {
+          prompt: baseModePrompt(tree.systemContext),
+          thinking: thinkingPolicy(provider, identifier, catalogEntry),
+        };
 
   const sequence = rows.map((row) => row.nodeId);
   const nodesById = new Map(allNodes.map((node) => [node.id, node]));
@@ -139,7 +148,7 @@ export const prepareBufferGeneration = async (
   if (!sourceNode) throw new Error('Buffer path has no generation source.');
   const requestedMaxTokens =
     (await requestMaxTokens(
-      input.maxTokens,
+      input.maxTokens + (chat?.thinking.headroomTokens ?? 0),
       { provider, model: identifier },
       deps.modelOutputLimits
     )) ?? input.maxTokens;
@@ -147,8 +156,9 @@ export const prepareBufferGeneration = async (
     resolvedNodes: resolvedNodes as Node[],
     tail: '',
     maxContextTokens:
-      resolveAgentMaxContextTokens(agent) ?? DEFAULT_MAX_CONTEXT_TOKENS,
-    maxTokens: requestedMaxTokens,
+      (resolveAgentMaxContextTokens(agent) ?? DEFAULT_MAX_CONTEXT_TOKENS) -
+      (chat ? estimateTokens(chat.prompt) : 0),
+    maxTokens: input.maxTokens,
   }).prompt;
   const graph = indexBufferGraph(allNodes, allEdges);
   return {
@@ -166,7 +176,13 @@ export const prepareBufferGeneration = async (
     agent,
     sourceNode,
     equivalentParents: bufferContinuationParents(graph, sourceNode.id),
-    llmProvider,
+    llmProvider: chat
+      ? new BaseModeProvider(llmProvider, {
+          prompt: chat.prompt,
+          maxTokens: input.maxTokens,
+          reasoning: chat.thinking.reasoning,
+        })
+      : llmProvider,
     request: {
       kind: 'text',
       prompt,

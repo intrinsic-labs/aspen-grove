@@ -99,7 +99,7 @@ export const useBufferGeneration = (treeId: ULID, pathId: ULID | undefined) => {
     ): Promise<GenerateBufferContinuationsResult> => {
       if (run.stopped || run.disposed) throw new DrawCancelled();
       if (!eligibility) {
-        throw new Error('Choose a base model before generating.');
+        throw new Error('Choose a model before generating.');
       }
       if (!pathId || draft.pathId !== pathId) {
         throw new Error('This buffer changed. Try again.');

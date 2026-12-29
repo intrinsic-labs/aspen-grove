@@ -46,6 +46,23 @@ describe('normalizeOpenRouterModel', () => {
     });
   });
 
+  it.each([
+    [undefined, undefined],
+    [{ mandatory: false }, { mandatory: false }],
+    [
+      { mandatory: true, supported_efforts: ['high', 'low'] },
+      { mandatory: true, supportedEfforts: ['high', 'low'] },
+    ],
+    [
+      { supported_efforts: null },
+      { mandatory: false, supportedEfforts: ['high', 'medium', 'low'] },
+    ],
+  ])('keeps what thinking allows: %j', (reasoning, expected) => {
+    expect(normalizeOpenRouterModel({ id: 'm', reasoning }).reasoning).toEqual(
+      expected
+    );
+  });
+
   it('marks a router priced at -1 as variable, with no per-token price', () => {
     const model = normalizeOpenRouterModel({
       id: 'openrouter/auto',

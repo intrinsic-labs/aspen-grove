@@ -1,4 +1,4 @@
-# The buffer's base-model browser, against the mock LM Studio connection.
+# The buffer's model browser, against the mock LM Studio connection.
 # setup.yaml configures and tests LM Studio at MOCK_URL on both platforms;
 # the imported buffer fixture supplies a stable buffer tree with no model.
 # Stage buffer-versions.openloom as described by buffer-edit.yaml, then run:
@@ -40,7 +40,7 @@ env:
       id: buffer-model-option-mock-base
     timeout: 10000
 - assertVisible: 'Writing fixture \(base\)'
-- assertNotVisible:
+- assertVisible:
     id: buffer-model-option-mock-model
 - tapOn:
     id: buffer-model-option-mock-base

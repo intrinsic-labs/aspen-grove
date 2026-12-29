@@ -1,4 +1,5 @@
 import type { Provider } from '@domain/entities';
+import type { CatalogReasoning } from './openrouter-catalog-model';
 
 export type VerifiedBaseModelCheckpoint = {
   readonly provider: 'openrouter' | 'lmstudio';
@@ -22,6 +23,8 @@ export type BaseModelCatalogEntry = {
   readonly weightIdentity?: string;
   readonly outputModalities?: readonly string[];
   readonly endpoints?: readonly string[];
+  readonly supportedParameters?: readonly string[];
+  readonly reasoning?: CatalogReasoning;
 };
 
 export const OPENROUTER_VERIFIED_BASE_CHECKPOINTS =
@@ -77,6 +80,8 @@ const matchesVerifiedLocalCheckpoint = (
 /**
  * Whether a catalog row has positive, exact evidence that it is a base model.
  * Heuristics such as `llm`, names, tool support or prompt templates are ignored.
+ * Buffer mode sends such a model the document itself; every other model gets it
+ * through base mode (`services/buffer/base-mode`).
  */
 export const isEligibleBaseModel = (
   provider: Provider,
@@ -111,7 +116,7 @@ export const isEligibleBaseModel = (
   );
 };
 
-/** Pure, fail-closed catalog selector for the later buffer-model screen. */
+/** The catalog's verified base models; anything else runs in base mode. */
 export const selectEligibleBaseModels = <Entry extends BaseModelCatalogEntry>(
   provider: Provider,
   catalog: readonly Entry[] | null | undefined,

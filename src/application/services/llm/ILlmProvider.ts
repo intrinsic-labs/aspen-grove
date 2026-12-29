@@ -38,6 +38,11 @@ export type TokenUsage = {
   readonly totalTokens: number;
 };
 
+/**
+ * How much a reasoning model may think: a level its provider names, or `off`.
+ */
+export type ReasoningSetting = 'off' | { readonly effort: string };
+
 export type CompletionRequest = {
   readonly messages: readonly Message[];
   readonly model: string;
@@ -45,6 +50,8 @@ export type CompletionRequest = {
   readonly temperature?: number;
   readonly maxTokens?: number;
   readonly stopSequences?: readonly string[];
+  /** Absent leaves the provider's default. LM Studio has no such setting. */
+  readonly reasoning?: ReasoningSetting;
   /**
    * Cancels this one request. Adapters abort the underlying fetch; a stream
    * that already produced text ends with a `done` chunk whose

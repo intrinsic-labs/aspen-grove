@@ -35,7 +35,7 @@ Coming in v1:
 
 - The look and feel of Latent Spaces, the SwiftUI loom this app grew from
 
-After v1: LoomDisplay (the model draws ASCII animations), buffer mode with base models, and backrooms where models talk to each other.
+After v1: LoomDisplay (the model draws ASCII animations), buffer mode, and backrooms where models talk to each other.
 
 ---
 

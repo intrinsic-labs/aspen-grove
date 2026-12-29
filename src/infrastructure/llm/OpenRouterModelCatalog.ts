@@ -4,12 +4,13 @@ import {
   type OpenRouterCatalogModel,
 } from './openrouter/catalog';
 
-// v4 adds positive base-model evidence (weight identity and routes).
-const CACHE_KEY = 'openrouter_model_catalog_v4';
+// v5 adds what each model's thinking allows (`reasoning`).
+const CACHE_KEY = 'openrouter_model_catalog_v5';
 const STALE_CACHE_KEYS = [
   'openrouter_model_catalog_v1',
   'openrouter_model_catalog_v2',
   'openrouter_model_catalog_v3',
+  'openrouter_model_catalog_v4',
 ] as const;
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 

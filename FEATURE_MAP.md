@@ -100,7 +100,7 @@ stays until the user makes one.
   then pick the item by its visible title. Those entries say `none — native context menu
   item; reach via long-press on <testID>`.
 - The header menu triggers (`home-menu-button`, the tree's sliders button `chat-menu-button`,
-  `node-sheet-menu-button`, `tree-system-message-menu-button`,
+  `node-sheet-menu-button`, `tree-system-message-menu-button`, `buffer-prompt-menu-button`,
   `tree-description-sheet-menu-button`) are Pressables with no `onPress` (`HeaderIconButton`,
   or a sheet's `GlassIconButton`), inside a native `ContextMenu` in `dropdownMenuMode`. A tap on
   them reaches the native view, which opens the menu.
@@ -1056,7 +1056,7 @@ stays until the user makes one.
   `tree-system-message-input`.
 - **Requires:** A tree.
 - **Selector:** working — `tree-system-message-screen`, `tree-system-message-input`, `tree-system-message-menu-button`, `keyboard-done`; menu items none — native context menu item; reach via a tap on `tree-system-message-menu-button`
-- **Code:** `src/interface/components/chat/tree-model/SystemMessageScreen.tsx`, `src/interface/components/chat/tree-model/SystemMessageMenu.tsx`, `src/interface/components/chat/tree-model/useTreeSystemMessage.ts`, `src/app/tree/*/model/system-message.tsx`
+- **Code:** `src/interface/components/chat/tree-model/SystemMessageScreen.tsx`, `src/interface/components/chat/tree-model/TreeTextEditor.tsx`, `src/interface/components/chat/tree-model/SystemMessageMenu.tsx`, `src/interface/components/chat/tree-model/useTreeSystemMessage.ts`, `src/app/tree/*/model/system-message.tsx`
 - **Backend:** WatermelonDB `loom_trees.system_context` via `WatermelonLoomTreeRepository`
 - **Status:** live
 - **Notes:** This is the tree's system context: the text the export sheet's "Include System
@@ -1179,7 +1179,7 @@ dialogue.
   reading as the human's. A buffer tree opens on its real passages (the owner's stored path), and
   typing is kept as a draft that survives a crash; an explicit commit or a version or branch switch
   saves it as versions. A fixture link loads an in-memory review document instead. Its header's
-  Model action shows the selected verified base model and opens `buffer.model`. During a
+  Model action shows the selected model and opens `buffer.model`. During a
   draw, only the visible slot is projected as a model-coloured suffix; it is not a draft or
   database write, and verified settlement adopts that same slot's saved passage without changing
   the prose the writer was watching. On iOS, a drag or text selection stops tail-follow during
@@ -1252,39 +1252,57 @@ dialogue.
 
 ### Buffer model
 - **ID:** `buffer.model`
-- **Purpose:** Chooses the buffer's generation model from exact, verified base checkpoints only,
-  preserving the tree's current output-token cap (or starting it at 50 tokens). The provider is
-  chosen explicitly; direct Anthropic and OpenAI adapters and arbitrary custom ids are never offered.
+- **Purpose:** Chooses the buffer's generation model: any model of any connected provider,
+  preserving the tree's current output-token cap (or starting it at 50 tokens). A verified base
+  model continues the document directly; every other model does it in base mode
+  (`buffer.prompt`).
 - **Where:** Route `tree/[treeId]/buffer-model`, titled "Model", pushed from the buffer header's
   trailing "Model" action (plain text: a model name there truncated the title). A provider card,
-  whose footer reads "Using <model>." for the tree's eligible choice, precedes the shared
-  searchable model list; its rows carry no chevron because a tap picks rather than opens.
+  whose footer reads "Using <model>." for the tree's choice, and a Base Mode Prompt row precede
+  the shared searchable model list; its rows carry no chevron because a tap picks rather than opens.
 - **Reach:** Preview build → open a buffer → `buffer-model-button` →
   `buffer-model-provider-<provider>` → `buffer-model-option-<model id>`.
-- **Requires:** The buffer preview switch and a connected base-capable provider: an OpenRouter key
-  or a configured LM Studio server. The initial verified OpenRouter registry is empty; the local
-  mock fixture exposes `mock-base` only from a loopback LM Studio connection.
-- **Selector:** working — `buffer-model-button`, `buffer-model-screen`, providers `buffer-model-provider-<provider>`, `buffer-model-refresh`, rows `buffer-model-option-<model id>`, `buffer-model-empty`, `buffer-model-error`; the native header search field has no testID
-- **Code:** `src/app/tree/*/buffer-model.tsx`, `src/app/_layout.tsx`, `src/interface/components/buffer/BufferModelScreen.tsx`, `src/interface/components/buffer/BufferModelButton.tsx`, `src/interface/components/buffer/useBufferModel.ts`, `src/interface/components/buffer/buffer-model-providers.ts`, `src/interface/components/buffer/buffer-model-options.ts`, `src/interface/components/buffer/BufferScreen.tsx`, `src/interface/components/models/ModelBrowserList.tsx`, `src/interface/components/models/ModelBrowserRow.tsx`, `src/interface/components/models/model-options.ts`, `src/application/services/llm/base-model-eligibility.ts`, `src/application/use-cases/UpdateTreeModelSettingsUseCase.ts`
-- **Backend:** OpenRouter `GET https://openrouter.ai/api/v1/models?limit=1000` through the v4
-  cached catalog, or LM Studio `GET <endpoint>/api/v1/models`; selection writes the tree-owned
-  `agents.model_ref` and max-token configuration plus `loom_trees.default_model_agent_id` through
-  `UpdateTreeModelSettingsUseCase`
+- **Requires:** The buffer preview switch and a connected provider: an OpenRouter, Anthropic or
+  OpenAI key, or a configured LM Studio server.
+- **Selector:** working — `buffer-model-button`, `buffer-model-screen`, providers `buffer-model-provider-<provider>`, `buffer-model-refresh`, `buffer-model-prompt`, rows `buffer-model-option-<model id>`, a typed id `buffer-model-custom`, `buffer-model-empty`, `buffer-model-error`; the native header search field has no testID
+- **Code:** `src/app/tree/*/buffer-model.tsx`, `src/app/_layout.tsx`, `src/interface/components/buffer/BufferModelScreen.tsx`, `src/interface/components/buffer/BufferModelButton.tsx`, `src/interface/components/buffer/useBufferModel.ts`, `src/interface/components/buffer/buffer-model-providers.ts`, `src/interface/components/buffer/load-buffer-connections.ts`, `src/interface/components/buffer/buffer-model-options.ts`, `src/interface/components/buffer/BufferScreen.tsx`, `src/interface/components/models/ModelBrowserList.tsx`, `src/interface/components/models/ModelBrowserRow.tsx`, `src/interface/components/models/model-options.ts`, `src/application/services/llm/base-model-eligibility.ts`, `src/application/use-cases/UpdateTreeModelSettingsUseCase.ts`
+- **Backend:** The same model lists as the agent editor: OpenRouter's v5 cached catalog,
+  Anthropic's and OpenAI's own lists, or LM Studio `GET <endpoint>/api/v1/models`; selection
+  writes the tree-owned `agents.model_ref` and max-token configuration plus
+  `loom_trees.default_model_agent_id` through `UpdateTreeModelSettingsUseCase`
 - **Status:** restricted (developer preview, off unless `EXPO_PUBLIC_BUFFER_PREVIEW=1`)
 - **Checked:** 2026-11-30T18:16Z
-- **Notes:** Missing checkpoint evidence is a normal empty list, not an error. A load failure shows
-  its message under the provider card, and Refresh Models retries; no connected provider links to Settings → Connections. A tap selects directly and returns
-  to the buffer rather than opening a model detail page. Flow: `.maestro/mock/buffer-model.yaml`.
+- **Notes:** A load failure shows its message under the provider card, and Refresh Models
+  retries; no connected provider links to Settings → Connections. A tap selects directly and
+  returns to the buffer rather than opening a model detail page. Flow: `.maestro/mock/buffer-model.yaml`.
+
+### Base mode prompt
+- **ID:** `buffer.prompt`
+- **Purpose:** Reads, edits or restores the instructions that make a chat model continue the
+  document as a base model would, instead of replying to it.
+- **Where:** Route `tree/[treeId]/buffer-prompt`, titled "Base Mode Prompt": the system message
+  editor's page, opening on the default text. The trailing `···` menu has Copy text, Clear text
+  and Reset to default.
+- **Reach:** `buffer.model` → `buffer-model-prompt` → type into `buffer-prompt-input`.
+- **Requires:** The buffer preview switch and a connected provider.
+- **Selector:** working — `buffer-prompt-screen`, `buffer-prompt-input`, `buffer-prompt-menu-button`, `keyboard-done`; menu items none — native context menu item; reach via a tap on `buffer-prompt-menu-button`
+- **Code:** `src/app/tree/*/buffer-prompt.tsx`, `src/interface/components/buffer/BufferPromptScreen.tsx`, `src/interface/components/buffer/BufferPromptMenu.tsx`, `src/interface/components/buffer/useBaseModePrompt.ts`, `src/interface/components/chat/tree-model/TreeTextEditor.tsx`, `src/interface/components/chat/tree-model/useTreeSystemMessage.ts`, `src/application/services/buffer/base-mode/default-base-mode-prompt.ts`
+- **Backend:** WatermelonDB `loom_trees.system_context`, one prompt per buffer; blank means the
+  app's default
+- **Status:** restricted (developer preview, off unless `EXPO_PUBLIC_BUFFER_PREVIEW=1`)
+- **Checked:** never
+- **Notes:** Saves as you type, as the system message does. Verified base models never see it.
+  Flow: `.maestro/mock/buffer-base-mode.yaml`.
 
 ### Generate in the buffer
 - **ID:** `buffer.generate`
 - **Purpose:** Freezes the flushed buffer as a literal prompt, draws one to four continuations concurrently, streams the visible one into the document, and saves every verified survivor as a sibling.
 - **Where:** Buffer screen's bottom action area, below the document and beside the existing branch/version control.
 - **Reach:** Preview build → `buffer.create` → `buffer.model` → type a prompt → choose `buffer-generate-count-value` → `buffer-generate-generate-button`; switch a saved result with its draw status or `buffer.siblings`.
-- **Requires:** The buffer preview switch and an eligible base model selected for the tree.
+- **Requires:** The buffer preview switch and a model selected for the tree, its provider connected.
 - **Selector:** working — `buffer-generate-controls`, `buffer-generate-generate`, `buffer-generate-count-decrease`, `buffer-generate-count-value`, `buffer-generate-count-increase`, `buffer-generate-generate-button`, `buffer-generate-stop-all`, `buffer-generate-disabled-reason`, slots `buffer-generate-slot-<slot>`, `buffer-generate-slot-status-<slot>`, `buffer-generate-slot-error-toggle-<slot>`, `buffer-generate-slot-error-detail-<slot>`
-- **Code:** `src/interface/components/buffer/BufferGenerationControls.tsx`, `src/interface/components/buffer/generate-after-stop-guard.ts`, `src/interface/components/buffer/buffer-control-layout.ts`, `src/interface/components/buffer/useBufferGeneration.ts`, `src/interface/components/buffer/useBufferGenerationEligibility.ts`, `src/interface/components/buffer/draw-cancelled.ts`, `src/interface/components/buffer/buffer-generation-state.ts`, `src/interface/components/buffer/BufferScreen.tsx`, `src/interface/components/chat/parallel/ContinuationGenerateControl.tsx`, `src/interface/components/chat/parallel/useContinuationCount.ts`, `src/interface/components/chat/parallel/useBufferedSlotText.ts`, `src/interface/components/chat/parallel/parallel-slots-state.ts`, `src/interface/components/chat/parallel/slot-card-state.ts`, `src/interface/components/chat/parallel/describe-slot-failure.ts`, `src/application/use-cases/GenerateBufferContinuationsUseCase.ts`, `src/application/services/buffer/buffer-graph.ts`, `src/application/services/dialogue-continuation/run-continuation-slots.ts`, `src/infrastructure/persistence/watermelon/repositories/WatermelonBufferGenerationRepository.ts`
-- **Backend:** `POST /v1/completions` for LM Studio or the OpenRouter legacy text route, one concurrent request per slot; verified nodes, edges, raw responses and the lowest surviving primary path/cursor selection are settled through `IBufferMutationRepository` in WatermelonDB. Display deltas write nothing.
+- **Code:** `src/interface/components/buffer/BufferGenerationControls.tsx`, `src/interface/components/buffer/generate-after-stop-guard.ts`, `src/interface/components/buffer/buffer-control-layout.ts`, `src/interface/components/buffer/useBufferGeneration.ts`, `src/interface/components/buffer/useBufferGenerationEligibility.ts`, `src/interface/components/buffer/draw-cancelled.ts`, `src/interface/components/buffer/buffer-generation-state.ts`, `src/interface/components/buffer/BufferScreen.tsx`, `src/interface/components/chat/parallel/ContinuationGenerateControl.tsx`, `src/interface/components/chat/parallel/useContinuationCount.ts`, `src/interface/components/chat/parallel/useBufferedSlotText.ts`, `src/interface/components/chat/parallel/parallel-slots-state.ts`, `src/interface/components/chat/parallel/slot-card-state.ts`, `src/interface/components/chat/parallel/describe-slot-failure.ts`, `src/application/use-cases/GenerateBufferContinuationsUseCase.ts`, `src/application/services/buffer/prepare-buffer-generation.ts`, `src/application/services/buffer/base-mode/base-mode-provider.ts`, `src/application/services/buffer/buffer-graph.ts`, `src/application/services/dialogue-continuation/run-continuation-slots.ts`, `src/infrastructure/persistence/watermelon/repositories/WatermelonBufferGenerationRepository.ts`
+- **Backend:** A verified base model: `POST /v1/completions` for LM Studio or the OpenRouter legacy text route. Any other model: its provider's chat route in base mode (`src/application/services/buffer/base-mode/`), which joins the reply to the document and holds it to the chosen length. One concurrent request per slot; verified nodes, edges, raw responses and the lowest surviving primary path/cursor selection are settled through `IBufferMutationRepository` in WatermelonDB. Display deltas write nothing.
 - **Status:** restricted (developer preview, off unless `EXPO_PUBLIC_BUFFER_PREVIEW=1`)
 - **Checked:** 2026-11-30T19:11Z
 - **Notes:** Slot zero stays visible and becomes Branch 1 even when other slots persist first; if it fails, the lowest saved survivor replaces only its suffix. A user-stopped slot keeps its partial text and reads "stopped", using the dialogue rail's wording rather than failure copy. Stop freezes the shown text and drops later deltas, but the draw still settles: the saved partial then becomes the document and its status chip can select it. Navigation and unmount drop every late callback. Stop or leaving between the Generate press and the first request calls the draw off, and the typing is saved on the way out. A draw that fails before the typing is saved leaves the text and its recovery draft in place. The branch and version pill is disabled from Generate until the draw settles. For 1000 ms from the Stop press and from Generate appearing, the buffer ignores Generate presses so a late Stop tap cannot begin another draw; the guard lives above the controls and survives their remount, while chat's shared control has no such guard. The Android page applies sequence-keyed generation patches outside undo/history and preserves selection; when any draw ends, `generationCommit` hands it the host's whole document (text, model ranges, owner ends) before it unlocks; iOS appends an extra model-coloured child without feeding it through the edit reducer (known gap: the caret can move while it streams). Flow: `.maestro/mock/buffer-loop.yaml` captures the streamed and settled text instead of assuming mock request arrival order, then switches away and back.

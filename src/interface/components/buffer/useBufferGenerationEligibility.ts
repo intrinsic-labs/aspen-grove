@@ -3,10 +3,9 @@ import { useFocusEffect } from 'expo-router/react-navigation';
 import type { Agent, RoutableProvider } from '@domain/entities';
 import type { ULID } from '@domain/value-objects';
 import { useAppServices } from '@interface/composition';
-import {
-  bufferModelTokenCap,
-  loadEligibleBufferModelOptions,
-} from './buffer-model-options';
+import { bufferModelTokenCap } from './buffer-model-options';
+import { loadBufferConnections } from './load-buffer-connections';
+import { PROVIDER_LABELS } from '../models/provider-options';
 import {
   bufferModelIdFromRef,
   bufferProviderFromModelRef,
@@ -19,7 +18,7 @@ export type BufferGenerationEligibility = {
   readonly lmstudioEndpoint?: string;
 };
 
-const noModelReason = 'Choose a verified base model to generate.';
+const noModelReason = 'Choose a model to generate.';
 
 export const useBufferGenerationEligibility = (treeId: ULID) => {
   const { adapters, repositories } = useAppServices();
@@ -35,32 +34,36 @@ export const useBufferGenerationEligibility = (treeId: ULID) => {
         : null;
       const provider = bufferProviderFromModelRef(agent?.modelRef);
       const modelId = bufferModelIdFromRef(agent?.modelRef);
-      if (!agent || !provider || !modelId) throw new Error(noModelReason);
-      const options = await loadEligibleBufferModelOptions(
-        provider,
+      const connections = await loadBufferConnections({
         adapters,
-        false
-      );
-      if (!options.some((option) => option.id === modelId)) {
-        throw new Error(noModelReason);
+        repositories,
+      });
+      if (
+        !agent ||
+        !provider ||
+        !modelId ||
+        !connections.providers.includes(provider)
+      ) {
+        setEligibility(null);
+        setDisabledReason(
+          agent && provider && modelId
+            ? `Connect ${PROVIDER_LABELS[provider]} again, or choose another model.`
+            : noModelReason
+        );
+        return;
       }
-      const preferences = await repositories.userPreferencesRepo.get();
       setEligibility({
         agent,
         provider,
         maxTokens: bufferModelTokenCap(agent.configuration),
         ...(provider === 'lmstudio'
-          ? { lmstudioEndpoint: preferences.lmstudioSettings.endpoint }
+          ? { lmstudioEndpoint: connections.lmStudioEndpoint }
           : {}),
       });
       setDisabledReason('');
-    } catch (error) {
+    } catch {
       setEligibility(null);
-      setDisabledReason(
-        error instanceof Error && error.message !== noModelReason
-          ? 'The selected base model is unavailable.'
-          : noModelReason
-      );
+      setDisabledReason('This buffer’s model couldn’t be read.');
     }
   }, [adapters, repositories, treeId]);
 

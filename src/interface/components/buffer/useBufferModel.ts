@@ -2,51 +2,43 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router/react-navigation';
 import { describeProviderError } from '@application/services/llm';
 import { isUsableTreeModelAgent } from '@application/services/resolve-tree-model-agent';
-import type { Agent } from '@domain/entities';
+import type { Agent, SelectableProvider } from '@domain/entities';
 import { parseModelRef, type ULID } from '@domain/value-objects';
 import { useAppServices } from '@interface/composition';
 import { toErrorMessage } from '../chat/error-message';
 import { markTreeModelChanged } from '../chat/tree-model/tree-model-change-store';
-import {
-  bufferModelTokenCap,
-  loadEligibleBufferModelOptions,
-} from './buffer-model-options';
+import { bufferModelTokenCap } from './buffer-model-options';
 import {
   bufferModelIdFromRef,
   bufferProviderFromModelRef,
-  connectedBufferModelProviders,
   initialBufferModelProvider,
-  type BufferModelProvider,
 } from './buffer-model-providers';
-import type { ModelOption } from '../models/model-options';
+import { loadBufferConnections } from './load-buffer-connections';
+import { fetchModelOptions, type ModelOption } from '../models/model-options';
 
 const NO_OPTIONS: readonly ModelOption[] = [];
 
 type TreeModel = {
   readonly agent: Agent | null;
-  readonly provider: BufferModelProvider | null;
+  readonly provider: SelectableProvider | null;
   readonly id: string | null;
 };
 
 const EMPTY_TREE_MODEL: TreeModel = { agent: null, provider: null, id: null };
 
 /**
- * The buffer's explicit base-model choice. Catalog results fail closed through
- * the eligibility selector; selecting writes only the tree-owned model agent.
+ * The buffer's model choice: any model of any connected provider. Selecting
+ * writes only the tree-owned model agent.
  */
 export const useBufferModel = (treeId: ULID | undefined) => {
   const { adapters, repositories, useCases } = useAppServices();
-  const [providers, setProviders] = useState<readonly BufferModelProvider[]>(
-    []
-  );
-  const [provider, setProviderState] = useState<BufferModelProvider | null>(
+  const [providers, setProviders] = useState<readonly SelectableProvider[]>([]);
+  const [provider, setProviderState] = useState<SelectableProvider | null>(
     null
   );
   const [treeModel, setTreeModel] = useState<TreeModel>(EMPTY_TREE_MODEL);
   const [options, setOptions] = useState<readonly ModelOption[]>(NO_OPTIONS);
-  const [settledFor, setSettledFor] = useState<BufferModelProvider | null>(
-    null
-  );
+  const [settledFor, setSettledFor] = useState<SelectableProvider | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -59,20 +51,15 @@ export const useBufferModel = (treeId: ULID | undefined) => {
       return;
     }
     try {
-      const [tree, preferences, openRouterKey] = await Promise.all([
+      const [tree, { providers: connected }] = await Promise.all([
         repositories.treeRepo.findById(treeId),
-        repositories.userPreferencesRepo.get(),
-        adapters.credentialStore.getProviderApiKey('openrouter'),
+        loadBufferConnections({ adapters, repositories }),
       ]);
       const agent = tree?.defaultModelAgentId
         ? await repositories.agentRepo.findById(tree.defaultModelAgentId)
         : null;
       const usable = isUsableTreeModelAgent(agent, treeId) ? agent : null;
       const currentProvider = bufferProviderFromModelRef(usable?.modelRef);
-      const connected = connectedBufferModelProviders({
-        hasOpenRouterKey: Boolean(openRouterKey?.trim()),
-        lmStudioEndpoint: preferences.lmstudioSettings.endpoint,
-      });
       setProviders(connected);
       setTreeModel({
         agent: usable,
@@ -92,7 +79,7 @@ export const useBufferModel = (treeId: ULID | undefined) => {
     } finally {
       setLoaded(true);
     }
-  }, [adapters.credentialStore, repositories, treeId]);
+  }, [adapters, repositories, treeId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -107,11 +94,7 @@ export const useBufferModel = (treeId: ULID | undefined) => {
       setLoading(true);
       setError(null);
       try {
-        const next = await loadEligibleBufferModelOptions(
-          provider,
-          adapters,
-          forceRefresh
-        );
+        const next = await fetchModelOptions(adapters, provider, forceRefresh);
         if (request === latestRequest.current) {
           setOptions(next);
           setSettledFor(provider);
@@ -134,7 +117,7 @@ export const useBufferModel = (treeId: ULID | undefined) => {
   }, [loadCatalog]);
 
   const chooseProvider = useCallback(
-    (next: BufferModelProvider) => {
+    (next: SelectableProvider) => {
       // Re-choosing the current provider must not cancel its load: the
       // catalog effect only reruns when the provider changes.
       if (next === provider) return;
@@ -151,8 +134,8 @@ export const useBufferModel = (treeId: ULID | undefined) => {
   const select = useCallback(
     async (modelId: string): Promise<boolean> => {
       if (!treeId || !provider) return false;
+      // A typed id may be newer than the provider's list.
       const option = options.find((candidate) => candidate.id === modelId);
-      if (!option) return false;
       setSaving(true);
       setError(null);
       try {
@@ -160,7 +143,7 @@ export const useBufferModel = (treeId: ULID | undefined) => {
           treeId,
           changes: {
             modelRef: parseModelRef(`${provider}:${modelId}`),
-            modelName: option.label,
+            modelName: option?.label ?? modelId,
             useMaxTokens: true,
             maxTokens: bufferModelTokenCap(treeModel.agent?.configuration),
           },
@@ -180,8 +163,9 @@ export const useBufferModel = (treeId: ULID | undefined) => {
 
   const currentId = treeModel.provider === provider ? treeModel.id : null;
   const selectedName =
-    settledFor === treeModel.provider
-      ? (options.find((option) => option.id === treeModel.id)?.label ?? null)
+    treeModel.id !== null && settledFor === treeModel.provider
+      ? (options.find((option) => option.id === treeModel.id)?.label ??
+        treeModel.id)
       : null;
 
   return {

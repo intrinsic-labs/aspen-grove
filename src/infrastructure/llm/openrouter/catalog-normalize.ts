@@ -1,4 +1,7 @@
-import type { OpenRouterCatalogModel } from '@application/services/llm';
+import type {
+  CatalogReasoning,
+  OpenRouterCatalogModel,
+} from '@application/services/llm';
 
 /**
  * One model as `GET https://openrouter.ai/api/v1/models` returns it: the
@@ -31,6 +34,28 @@ export type OpenRouterApiModel = {
     readonly request?: string;
   } | null;
   readonly supported_parameters?: readonly string[] | null;
+  readonly reasoning?: {
+    readonly mandatory?: boolean | null;
+    /** Null means every level; left out means the model has no levels. */
+    readonly supported_efforts?: readonly string[] | null;
+  } | null;
+};
+
+/** What `supported_efforts: null` stands for that every model takes. */
+const ANY_EFFORT = ['high', 'medium', 'low'] as const;
+
+const toReasoning = (
+  api: OpenRouterApiModel['reasoning']
+): CatalogReasoning | undefined => {
+  if (!api) return undefined;
+  const efforts =
+    api.supported_efforts === null
+      ? ANY_EFFORT
+      : nonEmpty(api.supported_efforts);
+  return {
+    mandatory: api.mandatory === true,
+    ...(efforts ? { supportedEfforts: efforts } : {}),
+  };
 };
 
 const MILLION = 1_000_000;
@@ -88,6 +113,7 @@ export const normalizeOpenRouterModel = (
     instructType: api.architecture?.instruct_type,
     endpoints: nonEmpty(api.endpoints),
     supportedParameters: nonEmpty(api.supported_parameters),
+    reasoning: toReasoning(api.reasoning),
     knowledgeCutoff: api.knowledge_cutoff || undefined,
     aliasOf: api.alias_target?.slug || undefined,
   };
