@@ -46,8 +46,8 @@ export const AiSharingConsent = ({
       <ScrollView style={styles.fill} contentContainerStyle={styles.content}>
         <View style={styles.heading}>
           <SymbolIcon
-            name="hand.raised.fill"
-            fallback="hand-left"
+            name="server.rack"
+            fallback="server-outline"
             size={aiSharing.iconSize}
             color={colors.accentColor}
           />
