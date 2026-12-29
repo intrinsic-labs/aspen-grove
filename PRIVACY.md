@@ -1,6 +1,6 @@
 # Aspen Grove privacy policy
 
-_Last updated: December 26, 2026_
+_Last updated: December 29, 2026_
 
 Aspen Grove is an open-source mobile loom made by Intrinsic Labs. It has no account, no server of ours and no
 analytics. This page says what happens to your data.
@@ -16,6 +16,10 @@ analytics. This page says what happens to your data.
 
 ## What leaves your device
 
+Before you add your first provider key, Aspen Grove shows what it sends and to whom, and asks you to agree. Until you
+have agreed and added a key, nothing you write goes to OpenRouter, Anthropic or OpenAI. To withdraw your agreement for a
+provider, remove its key in Settings → Connections, and Aspen Grove stops sending to it.
+
 When you ask a model for a reply, Aspen Grove sends the conversation it needs (your messages, the path above them and
 any system prompt you set) straight to the provider you chose:
 
@@ -26,7 +30,9 @@ any system prompt you set) straight to the provider you chose:
 After the first reply in a new tree, it also sends that first exchange to the same provider to get a short title. To
 stop that, turn off Auto-Title Conversations in Settings.
 
-That provider's own privacy policy covers what it does with the request. Aspen Grove also fetches each provider's
+That provider's own privacy policy covers what it does with the request:
+[OpenRouter](https://openrouter.ai/privacy), [Anthropic](https://www.anthropic.com/legal/privacy),
+[OpenAI](https://openai.com/policies/privacy-policy/). Deleting what a provider has kept is done with that provider. Aspen Grove also fetches each provider's
 public model list so you can choose a model.
 
 Nothing else is sent. There's no telemetry, no crash reporting, no advertising and no tracking of any kind.
@@ -38,8 +44,9 @@ goes wherever you send it, and nowhere else.
 
 ## Deleting your data
 
-Delete a tree in the app to remove it. Uninstalling Aspen Grove removes all of its data from your device. Your keys
-can be removed in Settings → Connections at any time.
+Delete a tree in the app to remove it. Uninstalling Aspen Grove removes your trees and settings from your device. Your
+keys can be removed in Settings → Connections at any time. On iPhone, do that before uninstalling, because iOS can keep
+Keychain items after an app is deleted.
 
 ## Children
 
