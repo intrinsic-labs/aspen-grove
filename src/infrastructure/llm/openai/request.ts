@@ -28,6 +28,10 @@ export const openAIBody = (request: CompletionRequest, stream: boolean) => {
     ...(/^gpt-4(?:o|\.1|\.5)(?:-|$)/.test(request.model)
       ? { temperature: request.temperature }
       : {}),
+    // Responses has no way to turn thinking off for every model.
+    ...(request.reasoning && request.reasoning !== 'off'
+      ? { reasoning: request.reasoning }
+      : {}),
     store: false,
     stream,
   };

@@ -41,6 +41,9 @@ export const anthropicBody = (request: CompletionRequest, stream: boolean) => {
     ...(system ? { system } : {}),
     max_tokens: request.maxTokens ?? 4096,
     stop_sequences: request.stopSequences,
+    ...(request.reasoning && request.reasoning !== 'off'
+      ? { output_config: request.reasoning }
+      : {}),
     // Sampling parameters were removed in API version 2026-10-21.
     stream,
   };

@@ -52,6 +52,16 @@ it('rejects stop sequences in Responses and omits undefined limits', () => {
     openAIBody({ ...request, model: 'gpt-6.2-astra', temperature: 0.4 }, false)
   ).not.toHaveProperty('temperature');
 });
+it('sends a thinking level the way each provider names it', () => {
+  const low = { ...request, reasoning: { effort: 'low' } };
+  expect(anthropicBody(low, true)).toMatchObject({
+    output_config: { effort: 'low' },
+  });
+  expect(openAIBody(low, true)).toMatchObject({ reasoning: { effort: 'low' } });
+  expect(openAIBody({ ...request, reasoning: 'off' }, true)).not.toHaveProperty(
+    'reasoning'
+  );
+});
 it('preserves an explicit Anthropic workspace on completion and discovery, clearing it for a new key', async () => {
   const adapter = new AnthropicAdapter();
   await adapter.initialize(

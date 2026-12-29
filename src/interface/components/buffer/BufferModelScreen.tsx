@@ -41,7 +41,7 @@ const BufferModelContent = () => {
       <SettingsScreenScaffold testID="buffer-model-screen">
         <FormSection
           testID="buffer-model-empty"
-          footer="Connect OpenRouter or set up LM Studio in Settings → Connections to choose a verified base model."
+          footer="Add a provider’s key or set up LM Studio in Settings → Connections to choose a model."
         >
           <FormLinkRow
             title="Connections"
@@ -52,27 +52,41 @@ const BufferModelContent = () => {
     );
   }
 
-  const providerSection = (
-    <FormSection
-      header="Provider"
-      footer={model.selectedName ? `Using ${model.selectedName}.` : undefined}
-    >
-      {model.providers.map((provider) => (
-        <FormCheckRow
-          key={provider}
-          testID={`buffer-model-provider-${provider}`}
-          title={PROVIDER_LABELS[provider]}
-          selected={provider === model.provider}
-          onPress={() => model.chooseProvider(provider)}
+  const header = (
+    <>
+      <FormSection
+        header="Provider"
+        footer={model.selectedName ? `Using ${model.selectedName}.` : undefined}
+      >
+        {model.providers.map((provider) => (
+          <FormCheckRow
+            key={provider}
+            testID={`buffer-model-provider-${provider}`}
+            title={PROVIDER_LABELS[provider]}
+            selected={provider === model.provider}
+            onPress={() => model.chooseProvider(provider)}
+          />
+        ))}
+        <FormButtonRow
+          testID="buffer-model-refresh"
+          title="Refresh Models"
+          disabled={model.loading || model.saving}
+          onPress={() => void model.refresh()}
         />
-      ))}
-      <FormButtonRow
-        testID="buffer-model-refresh"
-        title="Refresh Models"
-        disabled={model.loading || model.saving}
-        onPress={() => void model.refresh()}
-      />
-    </FormSection>
+      </FormSection>
+      <FormSection footer="Chat models read this first, so they carry on your text instead of replying to it. Base models don’t need it.">
+        <FormLinkRow
+          testID="buffer-model-prompt"
+          title="Base Mode Prompt"
+          onPress={() =>
+            router.push({
+              pathname: '/tree/[treeId]/buffer-prompt',
+              params: { treeId: treeId ?? '' },
+            })
+          }
+        />
+      </FormSection>
+    </>
   );
 
   const message = model.error
@@ -80,7 +94,7 @@ const BufferModelContent = () => {
     : !model.loading && model.options.length === 0
       ? {
           testID: 'buffer-model-empty',
-          text: 'This provider lists no verified base models. You can keep writing, but you can’t generate yet.',
+          text: 'This provider lists no models.',
         }
       : null;
   const status = message ? (
@@ -99,8 +113,9 @@ const BufferModelContent = () => {
       error={null}
       currentId={model.currentId}
       onOpen={select}
+      onUseCustom={select}
       rowsOpenPage={false}
-      header={providerSection}
+      header={header}
       emptyComponent={status}
     />
   );

@@ -1,0 +1,98 @@
+# A chat model continues a buffer in base mode, through mock LM Studio.
+# Needs a preview bundle (`EXPO_PUBLIC_BUFFER_PREVIEW=1`), like buffer-loop.yaml.
+# `mock-model` has no completions route in the mock, so a saved continuation
+# proves the draw went through chat; its space proves the join.
+appId: com.intrinsiclabs.aspengrove
+env:
+  MOCK_URL: ${MOCK_URL || 'http://localhost:1235'}
+---
+- runFlow: setup.yaml
+- runFlow: ../go-home.yaml
+- runFlow: ../open-home-menu.yaml
+- tapOn: 'New Buffer'
+- extendedWaitUntil:
+    visible:
+      id: buffer-screen
+    timeout: 15000
+- repeat:
+    times: 4
+    while:
+      notVisible:
+        id: buffer-model-screen
+    commands:
+      - tapOn:
+          id: buffer-model-button
+      - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible:
+      id: buffer-model-option-mock-model
+    timeout: 10000
+- takeScreenshot: 01-model
+
+# The prompt opens on the default.
+- tapOn:
+    id: buffer-model-prompt
+- extendedWaitUntil:
+    visible:
+      id: buffer-prompt-input
+      text: 'You are in base model mode[\s\S]*'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: 02-prompt
+- tapOn:
+    id: buffer-prompt-menu-button
+- waitForAnimationToEnd
+- assertVisible: 'Reset to default'
+- takeScreenshot: 03-prompt-menu
+- tapOn: 'Clear text'
+- waitForAnimationToEnd
+- takeScreenshot: 04-prompt-cleared
+- tapOn:
+    id: buffer-prompt-menu-button
+- waitForAnimationToEnd
+- tapOn: 'Reset to default'
+- extendedWaitUntil:
+    visible:
+      id: buffer-prompt-input
+      text: 'You are in base model mode[\s\S]*'
+    timeout: 5000
+- runFlow: ../go-back.yaml
+- extendedWaitUntil:
+    visible:
+      id: buffer-model-option-mock-model
+    timeout: 10000
+- tapOn:
+    id: buffer-model-option-mock-model
+- extendedWaitUntil:
+    visible:
+      id: buffer-screen
+    timeout: 10000
+
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: buffer-document
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          id: buffer-web-editor
+- inputText: 'The snow fell'
+- waitForAnimationToEnd
+- runFlow: ../dismiss-buffer-keyboard.yaml
+- tapOn:
+    id: buffer-generate-generate-button
+- extendedWaitUntil:
+    visible:
+      id: buffer-generate-generate-button
+      enabled: true
+    timeout: 60000
+- waitForAnimationToEnd
+- runFlow:
+    file: ../assert-buffer-text.yaml
+    env:
+      TEXT: 'The snow fell Mock reply #\d+\.[\s\S]*'
+- takeScreenshot: 05-continued

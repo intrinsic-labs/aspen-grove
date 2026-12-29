@@ -1,4 +1,8 @@
-import type { CompletionResponse, Message } from '@application/services/llm';
+import type {
+  CompletionResponse,
+  Message,
+  ReasoningSetting,
+} from '@application/services/llm';
 import type {
   OpenRouterMessagePayload,
   OpenRouterResponsePayload,
@@ -79,6 +83,11 @@ export const toOpenRouterMessages = (
 
   return next;
 };
+
+export const toOpenRouterReasoning = (
+  setting: ReasoningSetting | undefined
+): Record<string, unknown> | undefined =>
+  setting === 'off' ? { enabled: false } : setting && { ...setting };
 
 export const toCompletionText = (
   content: string | Array<Record<string, unknown>> | null | undefined

@@ -287,13 +287,13 @@ const buildAppServices = (): AppServices => {
       rawApiResponseRepository: repositories.rawApiResponseRepo,
       providerRegistry: adapters.providerRegistry,
       modelOutputLimits,
-      findBaseModel: async (provider, modelIdentifier) => {
+      findCatalogModel: async (provider, modelIdentifier) => {
         if (provider === 'openrouter') {
-          return (
-            (await adapters.openRouterCatalog.getModels()).find(
-              (model) => model.id === modelIdentifier
-            ) ?? null
-          );
+          // A model can answer while the public catalog can't be read.
+          const models = await adapters.openRouterCatalog
+            .getModels()
+            .catch(() => []);
+          return models.find((model) => model.id === modelIdentifier) ?? null;
         }
         if (provider === 'lmstudio') {
           return (

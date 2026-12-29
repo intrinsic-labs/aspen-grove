@@ -391,3 +391,30 @@ test('setup failure starts no slot', async () => {
   ).rejects.toThrow();
   expect(f.provider.started).toBe(0);
 });
+
+test('a chat model draws in base mode under the tree prompt', async () => {
+  const f = await bufferGenerationFixture([{ text: 'fell softly' }], {
+    catalogModel: null,
+  });
+  await f.treeRepo.update({
+    id: f.treeId,
+    changes: { systemContext: 'Continue it.' },
+  });
+  const result = await f.generate.execute({
+    treeId: f.treeId,
+    pathId: f.pathId,
+    ownerAgentId: f.ownerAgentId,
+    draft: await f.draft('The snow fell'),
+    count: 1,
+    maxTokens: 25,
+  });
+
+  expect(f.provider.requests[0]).toMatchObject({
+    messages: [{ role: 'user', content: 'The snow fell' }],
+    systemPrompt: expect.stringMatching(/^Continue it\./),
+  });
+  const [slot] = result.slots;
+  if (slot?.type !== 'done') throw new Error(`Slot ended ${slot?.type}.`);
+  const node = await f.nodeRepo.findById(slot.nodeId);
+  expect(node?.content).toEqual({ type: 'text', text: ' softly' });
+});

@@ -77,7 +77,7 @@ Buffer Mode differs from Dialogue Mode in key ways:
 | Role distinctions | user/assistant | None (continuous text) |
 | System context | Included by default | **Excluded by default** |
 
-To enable system context in Buffer Mode, set `LoomTree.bufferModeSystemContext` to true.
+In Buffer Mode the tree's system context is the base mode prompt. It goes only to models that aren't base models, as their system message; see [Base Mode](./buffer-mode.md#base-mode-any-chat-model).
 
 ### Assembly Steps
 

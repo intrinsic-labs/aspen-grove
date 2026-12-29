@@ -1,5 +1,6 @@
 import { computeSha256Hash } from '@application/services/content-hash-service';
 import type {
+  BaseModelCatalogEntry,
   ILlmProvider,
   ProviderRequest,
   StreamChunk,
@@ -117,7 +118,8 @@ const terminalFailure = () =>
   });
 
 export const bufferGenerationFixture = async (
-  scripts: readonly StreamScript[]
+  scripts: readonly StreamScript[],
+  options: { readonly catalogModel?: BaseModelCatalogEntry | null } = {}
 ) => {
   const f = await bufferOpenFixture();
   const agentRepo = new WatermelonAgentRepository(f.db);
@@ -146,11 +148,14 @@ export const bufferGenerationFixture = async (
       getProviderForAgent: () => provider,
     } as never,
     modelOutputLimits: { maxOutputTokens: async () => 1024 },
-    findBaseModel: async () => ({
-      id: 'mock-base',
-      publisher: 'mock',
-      connectionEndpoint: 'http://localhost:1235',
-    }),
+    findCatalogModel: async () =>
+      options.catalogModel === undefined
+        ? {
+            id: 'mock-base',
+            publisher: 'mock',
+            connectionEndpoint: 'http://localhost:1235',
+          }
+        : options.catalogModel,
     resolveProviderConnection: async () => ({
       apiKey: '',
       endpoint: 'http://localhost:1235',

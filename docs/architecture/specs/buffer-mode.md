@@ -2,7 +2,7 @@
 
 > This document specifies the structural model and behavior for Buffer Mode, a Loom Tree interaction style where content appears as continuous text rather than discrete messages.
 
-**Status**: Approved; kept for after v1 (buffer mode with base models). Not implemented.
+**Status**: Approved. Built as a developer preview (`EXPO_PUBLIC_BUFFER_PREVIEW=1`).
 **Related**: [interaction-modes.md](../../domain-language/interaction-modes.md#buffer-mode), [core-entities.md](../model/core-entities.md)
 
 ---
@@ -11,7 +11,7 @@
 
 Buffer Mode is a UI-level abstraction over a Loom Tree that presents branching, multi-author content as a seamless, editable document. The user experience should feel like editing a regular text document while preserving the full power of branching exploration.
 
-**Primary Use Case**: Creative writing with base/pretrained models, where the user writes prose, generates short continuations (e.g., 50 tokens), and iteratively builds a story.
+**Primary Use Case**: Creative writing with a model that continues text, a base model or any chat model in [base mode](#base-mode-any-chat-model), where the user writes prose, generates short continuations (e.g., 50 tokens), and iteratively builds a story.
 
 **Key Insight**: Buffer Mode has two fundamentally different operations with different intents and effects:
 
@@ -362,8 +362,19 @@ When requesting a continuation in Buffer Mode:
 1. **Compute the active path**: Walk from root through selected versions/siblings to current position
 2. **Concatenate content**: Join all node contents into a single string (the "document")
 3. **Append working buffer**: Include uncommitted user text
-4. **Send as completion request**: No system prompt by default (user can configure), just the document text
+4. **Send as completion request**: A verified base model gets just the document text. Any other model gets it in base mode (below)
 5. **Cursor position**: Continuation appends at end (mid-document continuation is post-MVP)
+
+### Base Mode (any chat model)
+
+Few hosted providers serve base models, so buffer mode works with any model. `prepareBufferGeneration` routes: a model with exact evidence of being a base model (`isEligibleBaseModel`) keeps the literal completions route; every other model is wrapped in `BaseModeProvider` (`src/application/services/buffer/base-mode/`), which accepts the same literal request and answers with only the text that follows the document.
+
+- **Prompt.** The document is the user message, unchanged. The system message is the tree's base mode prompt, which the user can edit (`LoomTree.systemContext`; blank means the app's default), then a join instruction the app adds. The agent's own system prompt is never sent.
+- **Join.** The model is asked to begin by repeating the document's last word, which is then removed, so the seam is exact even inside a word. A model that doesn't repeat it only has its spacing repaired: a space the document already ends with is dropped, a missing one is added. Text is held back until this is settled, so what streams is what is saved.
+- **Length.** A provider's output limit counts thinking too, so the request allows more than the user's length and the app stops the stream itself, at the end of a word. That is a finished draw (`length`), not a stopped one.
+- **Thinking.** The least the model allows is asked for (`thinkingPolicy`). If a provider refuses that level, `low` is tried and then none is named.
+- **Evidence.** The raw response is stored untouched. It holds the repeated word and any text past the cut; the node holds the text as joined.
+- **Limits.** Some smaller models still answer a document that ends in a request as an assistant would. The prompt reduces this and can't prevent it.
 
 ### Example Request
 
