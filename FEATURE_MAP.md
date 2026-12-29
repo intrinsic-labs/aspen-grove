@@ -1576,18 +1576,18 @@ dialogue.
 ### AI sharing consent
 - **ID:** `settings.connections.ai-sharing`
 - **Purpose:** The app's one agreement that text goes to AI providers: what is sent, who
-  gets it, each hosted provider's privacy policy, then Agree and Continue or Not Now. It
-  covers every provider, so it is asked once, before the first key.
+  gets it, each hosted provider's privacy policy, then Agree, or Cancel in the
+  bar. It covers every provider, so it is asked once, before the first key.
 - **Where:** Inside the API key sheet, in place of the key field, from Settings →
   Connections or onboarding's last page.
 - **Reach:** On an install that hasn't agreed: `connections-<provider>-edit` or
   `onboarding-openrouter-key`. Flows pass it with `.maestro/agree-ai-sharing.yaml`.
 - **Requires:** No earlier agreement.
-- **Selector:** working — `ai-sharing-consent`, `ai-sharing-agree`, `ai-sharing-not-now`, `ai-sharing-privacy-openrouter`, `ai-sharing-privacy-anthropic`, `ai-sharing-privacy-openai`, `ai-sharing-error`
+- **Selector:** working — `ai-sharing-consent`, `ai-sharing-agree`, `ai-sharing-cancel`, `ai-sharing-privacy-openrouter`, `ai-sharing-privacy-anthropic`, `ai-sharing-privacy-openai`, `ai-sharing-error`
 - **Code:** `src/interface/components/settings/connections/ai-sharing/`, `src/interface/components/settings/connections/ProviderKeySheet.tsx`, `src/interface/components/settings/connections/provider-key-config.ts`
 - **Backend:** WatermelonDB `user_preferences.ai_sharing_agreed_at` (schema v11)
 - **Status:** live
-- **Notes:** Only Agree records anything: Not Now, a swipe down and Android's back close the
+- **Notes:** Only Agree records anything: Cancel, a swipe down and Android's back close the
   sheet, and it asks again next time. Removing a provider's key stops sending to it. LM
   Studio has no key sheet and never asks. A key stored before this step existed keeps
   working; editing it asks.

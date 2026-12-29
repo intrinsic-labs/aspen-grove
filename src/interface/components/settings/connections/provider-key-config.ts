@@ -141,5 +141,5 @@ export const providerKeyConfig = (provider: KeyedProvider): ProviderKeyConfig =>
 export const PROVIDER_PRIVACY_LINKS = PROVIDER_KEY_CONFIGS.flatMap((config) =>
   config.links
     .filter((link) => link.suffix === 'privacy')
-    .map((link) => ({ ...link, provider: config.provider }))
+    .map((link) => ({ ...link, provider: config.provider, name: config.name }))
 );
