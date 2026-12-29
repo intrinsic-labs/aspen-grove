@@ -1,7 +1,7 @@
 import { appSchema, tableSchema } from '@nozbe/watermelondb';
 
 export const aspenGroveSchema = appSchema({
-  version: 10,
+  version: 11,
   tables: [
     /**
      * Grove table schema
@@ -73,6 +73,13 @@ export const aspenGroveSchema = appSchema({
         // When the first tree's tips sheet was closed with Begin (v10).
         {
           name: 'tree_onboarding_completed_at',
+          type: 'number',
+          isOptional: true,
+        },
+
+        // When the user agreed to their text going to AI providers (v11).
+        {
+          name: 'ai_sharing_agreed_at',
           type: 'number',
           isOptional: true,
         },

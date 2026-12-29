@@ -1554,9 +1554,10 @@ dialogue.
   keys are kept is on the list (`settings.connections.list`).
 - **Reach:** Cold start → `home-settings-button` →
   `settings-link-connections` → `connections-row-openrouter` → `connections-openrouter-edit` →
-  `connections-openrouter-key-input` → `connections-openrouter-key-save`.
+  `connections-openrouter-key-input` → `connections-openrouter-key-save`. The first key on an
+  install asks for consent first (`settings.connections.ai-sharing`).
 - **Requires:** none
-- **Selector:** working — `connections-provider-screen`, `connections-openrouter`, `connections-openrouter-edit`, `connections-openrouter-status`, `connections-openrouter-link-docs`, `connections-openrouter-link-keys`, `connections-openrouter-link-credits`, `connections-openrouter-key-sheet`, `connections-openrouter-key-input`, `connections-openrouter-key-cancel`, `connections-openrouter-key-save`, `settings-status-saving`, `settings-status-error`
+- **Selector:** working — `connections-provider-screen`, `connections-openrouter`, `connections-openrouter-edit`, `connections-openrouter-status`, `connections-openrouter-link-docs`, `connections-openrouter-link-keys`, `connections-openrouter-link-credits`, `connections-openrouter-link-privacy`, `connections-openrouter-key-sheet`, `connections-openrouter-key-input`, `connections-openrouter-key-cancel`, `connections-openrouter-key-save`, `settings-status-saving`, `settings-status-error`
 - **Code:** `src/interface/components/settings/connections/key-storage-copy.ts`, `src/interface/components/settings/connections/ProviderKeySection.tsx`, `src/interface/components/settings/connections/ProviderKeySheet.tsx`, `src/interface/components/settings/connections/ProviderKeyConnection.tsx`, `src/interface/components/settings/connections/provider-key-config.ts`, `src/interface/components/settings/connections/provider-key-status.ts`, `src/interface/components/settings/connections/provider-key-actions.ts`, `src/interface/components/settings/connections/useProviderKey.ts`, `src/interface/components/settings/screens/ConnectionProviderScreen.tsx`, `src/infrastructure/security/ExpoSecureCredentialStore.ts`, `src/app/settings/connections/*.tsx`
 - **Backend:** `expo-secure-store` (key `openrouter_api_key`), not WatermelonDB; the provider
   registry is reconfigured on save
@@ -1571,6 +1572,26 @@ dialogue.
   footer say where the key is kept, per platform (`key-storage-copy.ts`): the iOS Keychain,
   or encrypted with the Android Keystore and left out of Android backups. Neither Settings nor onboarding has a show/hide
   button, as Latent Spaces' SecureField has none; onboarding opens this same key sheet. The links open the system browser (Safari on iOS). The top card's icon is the SF Symbol `lock.shield.fill` on iOS (Ionicons `shield-checkmark` on Android), via `SymbolIcon`.
+
+### AI sharing consent
+- **ID:** `settings.connections.ai-sharing`
+- **Purpose:** The app's one agreement that text goes to AI providers: what is sent, who
+  gets it, each hosted provider's privacy policy, then Agree, or the X in the
+  bar. It covers every provider, so it is asked once, before the first key.
+- **Where:** Inside the API key sheet, in place of the key field, from Settings →
+  Connections or onboarding's last page.
+- **Reach:** On an install that hasn't agreed: `connections-<provider>-edit` or
+  `onboarding-openrouter-key`. Flows pass it with `.maestro/agree-ai-sharing.yaml`.
+- **Requires:** No earlier agreement.
+- **Selector:** working — `ai-sharing-consent`, `ai-sharing-agree`, `ai-sharing-cancel`, `ai-sharing-privacy-openrouter`, `ai-sharing-privacy-anthropic`, `ai-sharing-privacy-openai`, `ai-sharing-error`
+- **Code:** `src/interface/components/settings/connections/ai-sharing/`, `src/interface/components/settings/connections/ProviderKeySheet.tsx`, `src/interface/components/settings/connections/provider-key-config.ts`
+- **Backend:** WatermelonDB `user_preferences.ai_sharing_agreed_at` (schema v11)
+- **Status:** live
+- **Notes:** Only Agree records anything: the X, a swipe down and Android's back close the
+  sheet, and it asks again next time. Removing a provider's key stops sending to it. LM
+  Studio has no key sheet and never asks. A key stored before this step existed keeps
+  working; editing it asks.
+
 ### Anthropic connection
 - **ID:** `settings.connections.anthropic`
 - **Purpose:** Add, test, replace and remove an Anthropic API key, as for OpenRouter
@@ -1589,7 +1610,7 @@ dialogue.
 - **Requires:** An Anthropic API key; the test needs a network connection. A development
   build can point Anthropic at the mock server with `EXPO_PUBLIC_ANTHROPIC_ENDPOINT` (the full
   completion URL, such as `http://localhost:1236/v1/messages`; see `.maestro/mock/direct-providers.yaml`).
-- **Selector:** working — `connections-provider-screen`, `connections-anthropic`, `connections-anthropic-edit`, `connections-anthropic-test`, `connections-anthropic-status`, `connections-anthropic-link-docs`, `connections-anthropic-link-keys`, `connections-anthropic-link-credits`, `connections-anthropic-key-sheet`, `connections-anthropic-key-input`, `connections-anthropic-key-cancel`, `connections-anthropic-key-save`
+- **Selector:** working — `connections-provider-screen`, `connections-anthropic`, `connections-anthropic-edit`, `connections-anthropic-test`, `connections-anthropic-status`, `connections-anthropic-link-docs`, `connections-anthropic-link-keys`, `connections-anthropic-link-credits`, `connections-anthropic-link-privacy`, `connections-anthropic-key-sheet`, `connections-anthropic-key-input`, `connections-anthropic-key-cancel`, `connections-anthropic-key-save`
 - **Code:** `src/interface/components/settings/connections/ProviderKeySection.tsx`, `src/interface/components/settings/connections/ProviderKeySheet.tsx`, `src/interface/components/settings/connections/ProviderKeyConnection.tsx`, `src/interface/components/settings/connections/provider-key-config.ts`, `src/interface/components/settings/connections/provider-key-status.ts`, `src/interface/components/settings/connections/provider-key-actions.ts`, `src/interface/components/settings/connections/useProviderKey.ts`, `src/interface/components/settings/screens/ConnectionProviderScreen.tsx`, `src/interface/composition/direct-provider-endpoints.ts`, `src/infrastructure/llm/AnthropicAdapter.ts`, `src/infrastructure/security/ExpoSecureCredentialStore.ts`
 - **Backend:** `expo-secure-store` (key `anthropic_api_key`); test: Anthropic
   `GET https://api.anthropic.com/v1/models` (`AnthropicAdapter#fetchModels`)
@@ -1612,7 +1633,7 @@ dialogue.
 - **Requires:** An OpenAI API key; the test needs a network connection. A development build
   can point OpenAI at the mock server with `EXPO_PUBLIC_OPENAI_ENDPOINT` (such as
   `http://localhost:1237/v1/responses`).
-- **Selector:** working — `connections-provider-screen`, `connections-openai`, `connections-openai-edit`, `connections-openai-test`, `connections-openai-status`, `connections-openai-link-docs`, `connections-openai-link-keys`, `connections-openai-link-credits`, `connections-openai-key-sheet`, `connections-openai-key-input`, `connections-openai-key-cancel`, `connections-openai-key-save`
+- **Selector:** working — `connections-provider-screen`, `connections-openai`, `connections-openai-edit`, `connections-openai-test`, `connections-openai-status`, `connections-openai-link-docs`, `connections-openai-link-keys`, `connections-openai-link-credits`, `connections-openai-link-privacy`, `connections-openai-key-sheet`, `connections-openai-key-input`, `connections-openai-key-cancel`, `connections-openai-key-save`
 - **Code:** `src/interface/components/settings/connections/ProviderKeySection.tsx`, `src/interface/components/settings/connections/ProviderKeySheet.tsx`, `src/interface/components/settings/connections/ProviderKeyConnection.tsx`, `src/interface/components/settings/connections/provider-key-config.ts`, `src/interface/components/settings/connections/provider-key-status.ts`, `src/interface/components/settings/connections/provider-key-actions.ts`, `src/interface/components/settings/connections/useProviderKey.ts`, `src/interface/components/settings/screens/ConnectionProviderScreen.tsx`, `src/interface/composition/direct-provider-endpoints.ts`, `src/infrastructure/llm/OpenAIAdapter.ts`, `src/infrastructure/security/ExpoSecureCredentialStore.ts`
 - **Backend:** `expo-secure-store` (key `openai_api_key`); test: OpenAI
   `GET https://api.openai.com/v1/models` (`OpenAIAdapter#fetchModels`, filtered to the text

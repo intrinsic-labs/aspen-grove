@@ -50,4 +50,6 @@ export type UserPreferencesChanges = {
   readonly onboardingCompletedAt?: Date | null;
   /** Record that the first-tree tips were read. */
   readonly treeOnboardingCompletedAt?: Date | null;
+  /** Record that the user agreed to their text going to AI providers. */
+  readonly aiSharingAgreedAt?: Date | null;
 };

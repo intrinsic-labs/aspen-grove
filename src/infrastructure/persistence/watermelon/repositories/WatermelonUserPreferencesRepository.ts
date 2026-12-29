@@ -123,6 +123,10 @@ export class WatermelonUserPreferencesRepository implements IUserPreferencesRepo
           record.treeOnboardingCompletedAt = changes.treeOnboardingCompletedAt;
         }
 
+        if (changes.aiSharingAgreedAt !== undefined) {
+          record.aiSharingAgreedAt = changes.aiSharingAgreedAt;
+        }
+
         record.updatedAt = this.now();
       });
 
@@ -171,6 +175,7 @@ export class WatermelonUserPreferencesRepository implements IUserPreferencesRepo
       record.defaultModelAgentId = null;
       record.onboardingCompletedAt = null;
       record.treeOnboardingCompletedAt = null;
+      record.aiSharingAgreedAt = null;
       record.createdAt = createdAt;
       record.updatedAt = createdAt;
     });
@@ -198,6 +203,7 @@ export class WatermelonUserPreferencesRepository implements IUserPreferencesRepo
         : undefined,
       onboardingCompletedAt: model.onboardingCompletedAt ?? undefined,
       treeOnboardingCompletedAt: model.treeOnboardingCompletedAt ?? undefined,
+      aiSharingAgreedAt: model.aiSharingAgreedAt ?? undefined,
       createdAt: model.createdAt,
       updatedAt: model.updatedAt,
     };

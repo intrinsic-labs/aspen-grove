@@ -24,7 +24,7 @@ type ProviderKeySectionProps = {
  * Where the provider has an authenticated call, a Test Key row checks the
  * stored key. The footer says whether a key is stored and how a test went,
  * which Latent Spaces does not show. Rows: `connections-<provider>-edit`,
- * `-test`, `-link-docs|keys|credits`; footer `-status`.
+ * `-test`, `-link-docs|keys|credits|privacy`; footer `-status`.
  */
 export const ProviderKeySection = ({
   config,

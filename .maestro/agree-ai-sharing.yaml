@@ -1,0 +1,12 @@
+# The app's one consent step, which opens in the key sheet before the first
+# provider key. Agrees to it when it shows; does nothing once agreed.
+appId: com.intrinsiclabs.aspengrove
+---
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible:
+        id: ai-sharing-agree
+    commands:
+      - tapOn:
+          id: ai-sharing-agree
