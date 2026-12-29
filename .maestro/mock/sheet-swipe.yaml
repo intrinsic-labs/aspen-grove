@@ -215,6 +215,7 @@ appId: com.intrinsiclabs.aspengrove
     id: connections-row-openrouter
 - tapOn:
     id: connections-openrouter-edit
+- runFlow: ../agree-ai-sharing.yaml
 - extendedWaitUntil:
     visible:
       id: connections-openrouter-key-sheet

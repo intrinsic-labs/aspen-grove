@@ -48,6 +48,7 @@ env:
     timeout: 10000
 - tapOn:
     id: connections-anthropic-edit
+- runFlow: ../agree-ai-sharing.yaml
 - extendedWaitUntil:
     visible:
       id: connections-anthropic-key-input
@@ -86,6 +87,7 @@ env:
     timeout: 10000
 - tapOn:
     id: connections-openai-edit
+- runFlow: ../agree-ai-sharing.yaml
 - extendedWaitUntil:
     visible:
       id: connections-openai-key-input

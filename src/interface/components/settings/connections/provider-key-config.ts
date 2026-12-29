@@ -6,7 +6,7 @@ type KeyLink = {
   readonly icon: FormIconName;
   readonly url: string;
   /** testID suffix: `connections-<provider>-link-<suffix>`. */
-  readonly suffix: 'docs' | 'keys' | 'credits';
+  readonly suffix: 'docs' | 'keys' | 'credits' | 'privacy';
 };
 
 /** What differs between the hosted providers' key sections and sheets. */
@@ -20,7 +20,8 @@ export type ProviderKeyConfig = {
   readonly needsKeyCopy: string;
   /** Whether a stored key can be checked with an authenticated call. */
   readonly canTest: boolean;
-  /** Where to get, manage and fund a key (Latent Spaces' three links). */
+  /** Where to get, manage and fund a key (Latent Spaces' three links),
+   *  and the provider's privacy policy. */
   readonly links: readonly KeyLink[];
 };
 
@@ -56,6 +57,12 @@ export const PROVIDER_KEY_CONFIGS: readonly ProviderKeyConfig[] = [
         url: 'https://openrouter.ai/credits',
         suffix: 'credits',
       },
+      {
+        title: "OpenRouter's Privacy Policy",
+        icon: 'document-text-outline',
+        url: 'https://openrouter.ai/privacy',
+        suffix: 'privacy',
+      },
     ],
   },
   {
@@ -82,6 +89,12 @@ export const PROVIDER_KEY_CONFIGS: readonly ProviderKeyConfig[] = [
         icon: 'card-outline',
         url: 'https://platform.claude.com/settings/billing',
         suffix: 'credits',
+      },
+      {
+        title: "Anthropic's Privacy Policy",
+        icon: 'document-text-outline',
+        url: 'https://www.anthropic.com/legal/privacy',
+        suffix: 'privacy',
       },
     ],
   },
@@ -110,6 +123,12 @@ export const PROVIDER_KEY_CONFIGS: readonly ProviderKeyConfig[] = [
         url: 'https://platform.openai.com/settings/organization/billing/overview',
         suffix: 'credits',
       },
+      {
+        title: "OpenAI's Privacy Policy",
+        icon: 'document-text-outline',
+        url: 'https://openai.com/policies/privacy-policy/',
+        suffix: 'privacy',
+      },
     ],
   },
 ];
@@ -117,3 +136,10 @@ export const PROVIDER_KEY_CONFIGS: readonly ProviderKeyConfig[] = [
 export const providerKeyConfig = (provider: KeyedProvider): ProviderKeyConfig =>
   PROVIDER_KEY_CONFIGS.find((config) => config.provider === provider) ??
   PROVIDER_KEY_CONFIGS[0]!;
+
+/** Every hosted provider's privacy policy, for the one consent screen. */
+export const PROVIDER_PRIVACY_LINKS = PROVIDER_KEY_CONFIGS.flatMap((config) =>
+  config.links
+    .filter((link) => link.suffix === 'privacy')
+    .map((link) => ({ ...link, provider: config.provider }))
+);

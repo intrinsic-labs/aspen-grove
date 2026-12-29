@@ -70,6 +70,7 @@ appId: com.intrinsiclabs.aspengrove
 # The key is entered in a sheet, as in Latent Spaces' API Keys page.
 - tapOn:
     id: connections-openrouter-edit
+- runFlow: agree-ai-sharing.yaml
 - assertVisible:
     id: connections-openrouter-key-input
 - takeScreenshot: 08b-connections-key-sheet

@@ -211,5 +211,22 @@ export default schemaMigrations({
         }),
       ],
     },
+    {
+      // v11: one agreement for the whole app that text goes to the AI
+      // providers the user connects, asked before the first provider key.
+      toVersion: 11,
+      steps: [
+        addColumns({
+          table: 'user_preferences',
+          columns: [
+            {
+              name: 'ai_sharing_agreed_at',
+              type: 'number',
+              isOptional: true,
+            },
+          ],
+        }),
+      ],
+    },
   ],
 });

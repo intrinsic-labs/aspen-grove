@@ -65,6 +65,12 @@ export interface UserPreferences {
    */
   readonly treeOnboardingCompletedAt?: Date;
 
+  /**
+   * When the user agreed that their text goes to the AI providers they
+   * connect. Asked once for the whole app, before the first provider key.
+   */
+  readonly aiSharingAgreedAt?: Date;
+
   // Node display
   readonly nodeViewStyle: NodeViewStyle;
   readonly nodeViewCornerRadius: number;

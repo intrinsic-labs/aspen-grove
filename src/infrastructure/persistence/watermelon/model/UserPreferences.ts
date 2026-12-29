@@ -42,6 +42,9 @@ export default class UserPreferences extends Model {
   @date('tree_onboarding_completed_at')
   treeOnboardingCompletedAt!: Date | null;
 
+  /** Agreed to text going to the connected AI providers (schema v11). */
+  @date('ai_sharing_agreed_at') aiSharingAgreedAt!: Date | null;
+
   @date('created_at') createdAt!: Date;
   @date('updated_at') updatedAt!: Date;
 }
