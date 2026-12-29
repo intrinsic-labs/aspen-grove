@@ -149,4 +149,10 @@ export const settingsTokens = {
     // The row's own vertical inset around the VStack (measured ≈14).
     rowVerticalPadding: 14,
   },
+  // The AI data sharing notice (AG): one icon over a Cardo title.
+  aiSharing: {
+    iconSize: 44,
+    titleSize: 28,
+    closeIconSize: 24,
+  },
 } as const;

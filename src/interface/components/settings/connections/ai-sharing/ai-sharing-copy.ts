@@ -6,8 +6,8 @@
  */
 export const AI_SHARING_NOTICE = {
   title: 'AI Data Sharing',
+  required: 'Apple and Google require this notice.',
   paragraphs: [
-    'Apple and Google require this notice.',
     'When you use an AI provider, Aspen Grove sends it your messages, the branch above them and any system prompt, to write replies and tree titles. OpenRouter also passes them to the company running the model you pick.',
     'Nothing is sent to Intrinsic Labs. To stop sending to a provider, remove its key.',
   ],

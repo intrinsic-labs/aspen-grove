@@ -22,7 +22,8 @@ type SheetButton = {
 };
 
 type FormSheetHeaderProps = {
-  readonly title: string;
+  /** Leave out when the sheet's content carries its own heading. */
+  readonly title?: string;
   /** A text button, or your own control (a glass icon button with a menu). */
   readonly leading?: SheetButton | ReactNode;
   readonly trailing?: SheetButton | ReactNode;
@@ -95,9 +96,11 @@ export const FormSheetHeader = ({
       <View style={styles.side}>
         {leading ? <Side item={leading} /> : null}
       </View>
-      <Text numberOfLines={1} style={styles.title}>
-        {title}
-      </Text>
+      {title ? (
+        <Text numberOfLines={1} style={styles.title}>
+          {title}
+        </Text>
+      ) : null}
       <View style={[styles.side, styles.trailing]}>
         {trailing ? <Side item={trailing} /> : null}
       </View>
